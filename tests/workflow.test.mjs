@@ -83,6 +83,8 @@ test('the database refuses a false "confirmed"', async () => {
   const pending = (await evidence()).find((x) => x.review === 'pending')
   const fake = r.statements.map((x) => x.section === 'cause' ? { ...x, status: 'confirmed', evidence_ids: [pending.id] } : x)
   fake.push({ id: 'x', section: 'action', text: 'New gauge bought', evidence_ids: [], status: 'confirmed' })
+  const accepted = (await evidence()).find((x) => x.review === 'accepted')
+  fake.push({ id: 'y', section: 'action', text: 'We will check every piece', evidence_ids: [accepted.id], status: 'confirmed' })
   await a.db.from('replies').update({ statements: fake }).eq('id', r.id)
   const now = (await a.db.from('replies').select('statements').eq('id', r.id).single()).data.statements
   assert.ok(now.filter((x) => ['cause', 'action'].includes(x.section)).every((x) => x.status === 'not_confirmed'))
@@ -96,6 +98,13 @@ test('approve: only a member can, then the reply is locked', async () => {
   assert.ok((await a.db.from('replies').update({ statements: [] }).eq('id', r.id)).error)
   assert.ok((await a.db.from('evidence').update({ review: 'rejected' }).eq('case_id', id)).error)
   assert.equal((await operator(s, link)).status, 410, 'operator link closes')
+})
+
+test('evidence behind an approved reply cannot be deleted', async () => {
+  const before = await evidence()
+  const used = before.find((x) => x.review === 'accepted')
+  assert.ok((await a.db.from('questions').delete().eq('id', used.question_id)).error, 'refused')
+  assert.equal((await evidence()).length, before.length)
 })
 
 test('reopen: a second version leaves the approved one as it was', async () => {

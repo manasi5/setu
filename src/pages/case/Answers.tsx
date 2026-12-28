@@ -3,6 +3,7 @@ import { Act, Alert } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { numbersToCheck } from '@/lib/format'
 import { fileUrl, useAction } from '@/lib/hooks'
 import { api, db, must } from '@/lib/supabase'
 import type { Evidence } from '@/lib/types'
@@ -77,6 +78,7 @@ function Item({ e, who, locked, refresh }: { e: Evidence; who: string; locked: b
       ) : e.text_en && <p className={e.review === 'rejected' ? 'text-muted-foreground line-through' : ''}>{e.text_en}</p>}
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground">{who}{e.text_edited && ', English text by you'}</p>
+        {e.review === 'pending' && numbersToCheck(e) && <Alert>Listen and check the numbers</Alert>}
         {e.clear === false && e.review === 'pending' && <Alert>Not clear</Alert>}
         {!locked && !writing && (e.review === 'pending' ? (
           <>

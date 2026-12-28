@@ -8,6 +8,9 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Anek Devanagari Variable', system-ui, sans-serif;
+    --color-sidebar: var(--sidebar);
+    --color-primary-soft: var(--primary-soft);
+    --color-signal: var(--signal);
     --color-warn: var(--warn);
     --color-warn-soft: var(--warn-soft);
     --color-ring: var(--ring);
@@ -39,47 +42,51 @@
 
 :root {
     color-scheme: dark;
-    --background: #050c1b;          /* near-black navy */
-    --foreground: #eaf1ff;
-    --card: #0b1730;
-    --card-foreground: #eaf1ff;
-    --popover: #0f1d3b;
-    --popover-foreground: #eaf1ff;
-    --primary: #2563eb;             /* electric blue: the one main action on a screen */
+    --background: #0e161d;          /* factory floor at night */
+    --sidebar: #091016;
+    --foreground: #e8eff3;
+    --card: #15202a;
+    --card-foreground: #e8eff3;
+    --popover: #1a2732;
+    --popover-foreground: #e8eff3;
+    --primary: #0f7f8e;             /* teal: the one main action on a screen, and decisions */
     --primary-foreground: #ffffff;
-    --secondary: #16264a;
-    --secondary-foreground: #eaf1ff;
-    --muted: #11203f;
-    --muted-foreground: #9db0d0;
-    --accent: #16264a;
-    --accent-foreground: #eaf1ff;
+    --primary-soft: #84d3dc;        /* teal as text */
+    --signal: #5fcbd8;              /* light teal: work done by Setu itself */
+    --secondary: #21313d;
+    --secondary-foreground: #e8eff3;
+    --muted: #192630;
+    --muted-foreground: #9db0bc;
+    --accent: #2a3d4b;
+    --accent-foreground: #e8eff3;
     --destructive: #ff8f7a;
-    --warn: #ffb46b;                /* orange: only for what needs attention */
-    --warn-soft: #3a2614;
-    --border: #1b2c50;
-    --input: #4a6396;
-    --ring: #4cc3ff;
+    --warn: #f2b56b;                /* amber: only for what needs attention */
+    --warn-soft: #35291a;
+    --border: #253642;
+    --input: #587080;
+    --ring: #5fcbd8;
     --radius: 0.5rem;
 }
 
 /* The operator's phone page: light, to stay readable on a bright shop floor. */
 .light {
     color-scheme: light;
-    --background: #f5f8fd;
-    --foreground: #0c1a33;
+    --background: #f5f8f9;
+    --foreground: #14202a;
     --card: #ffffff;
-    --card-foreground: #0c1a33;
-    --primary: #1d4ed8;
-    --secondary: #e0e9f9;
-    --secondary-foreground: #0c1a33;
-    --muted: #eaf0fa;
-    --muted-foreground: #4d5d7a;
-    --accent: #eaf0fa;
-    --accent-foreground: #0c1a33;
+    --card-foreground: #14202a;
+    --primary: #0b6a78;
+    --primary-soft: #0b6a78;
+    --secondary: #e1e9ec;
+    --secondary-foreground: #14202a;
+    --muted: #ebf1f3;
+    --muted-foreground: #4d5f6a;
+    --accent: #ebf1f3;
+    --accent-foreground: #14202a;
     --destructive: #b3361f;
-    --border: #d5dfef;
-    --input: #8a9ab5;
-    --ring: #1d4ed8;
+    --border: #d5dfe3;
+    --input: #7d919c;
+    --ring: #0b6a78;
 }
 
 @layer base {
@@ -95,6 +102,8 @@
     -webkit-font-smoothing: antialiased;
     }
   h1, h2, h3 { text-wrap: balance; }
+  .net-flow { stroke-dasharray: 9 5; animation: net-flow 0.9s linear infinite; }
+  @keyframes net-flow { to { stroke-dashoffset: -14; } }
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }

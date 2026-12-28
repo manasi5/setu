@@ -2,8 +2,8 @@ import { decodeBase64 } from 'jsr:@std/encoding@1/base64'
 import { extractDetails, planQuestions, translateQuestion, writeDraft } from '../_shared/agent.ts'
 import { type AiContext, type Media, providersReady } from '../_shared/ai.ts'
 import { admin, asUser, type DB, logEvent, must, Problem, serve, sign } from '../_shared/http.ts'
-import { type Details, type Fact, FIELDS, problemStatement } from '../_shared/rules.ts'
-import { SAMPLE } from '../_shared/sample.ts'
+import { BASE_QUESTIONS, type Details, type Fact, FIELDS, problemStatement } from '../_shared/rules.ts'
+import { SAMPLE, sampleInProgress } from '../_shared/sample.ts'
 
 interface Asked { id: string; topic: string; text_en: string }
 interface Answer { id: string; question_id: string; kind: string; text_en: string | null; text_original: string | null; review: string }
@@ -30,9 +30,19 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
     const m = must(await c.me.from('memberships').select('org_id').eq('user_id', c.userId).limit(1).maybeSingle())
     if (!m) throw new Problem('Add your workshop first')
     const org_id = m.org_id
-    const have = must(await c.db.from('cases').select('id').eq('org_id', org_id).eq('is_sample', true).limit(1).maybeSingle())
+    const have = must(await c.db.from('cases').select('id').eq('org_id', org_id).eq('is_sample', true).order('created_at', { ascending: false }).limit(1).maybeSingle())
     if (have) return { case_id: have.id }
     const customer = must(await c.db.from('customers').insert({ org_id, name: SAMPLE.customer, is_sample: true }).select('id').single())
+    // A second lot, part-way through, so the investigation can be seen without waiting for an operator.
+    const { details, answers } = sampleInProgress(new Date())
+    const begun = must(await c.db.from('cases').insert({ ...details, org_id, customer_id: customer.id, created_by: c.userId, is_sample: true }).select('id').single())
+    const asked: { id: string; topic: string }[] = must(await c.db.from('questions').insert(BASE_QUESTIONS.map((q, i) => ({
+      org_id, case_id: begun.id, topic: q.topic, text_en: q.en, text_hi: q.hi, text_mr: q.mr, position: i,
+      status: answers.some((a) => a.topic === q.topic) ? 'answered' : 'open', created_at: details.created_at,
+    }))).select('id, topic'))
+    must(await c.db.from('evidence').insert(answers.map(({ topic, ...a }) => ({
+      ...a, org_id, case_id: begun.id, question_id: asked.find((q) => q.topic === topic)!.id, kind: 'text', text_original: a.text_en, clear: true,
+    }))))
     const row = must(await c.db.from('cases').insert({
       org_id, customer_id: customer.id, created_by: c.userId, source_text: SAMPLE.notice, is_sample: true,
     }).select('id').single())

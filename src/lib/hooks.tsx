@@ -3,16 +3,17 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { toast } from 'sonner'
 import { db, must } from './supabase'
 import { forget, identify } from './track'
-import type { Org } from './types'
+import type { Org, Profile } from './types'
 
-interface Auth { session: Session | null; org: Org | null; ready: boolean; reload: () => Promise<void> }
-const AuthContext = createContext<Auth>({ session: null, org: null, ready: false, reload: async () => {} })
+interface Auth { session: Session | null; org: Org | null; profile: Profile | null; ready: boolean; reload: () => Promise<void> }
+const AuthContext = createContext<Auth>({ session: null, org: null, profile: null, ready: false, reload: async () => {} })
 export const useAuth = () => useContext(AuthContext)
 export const useOrg = () => useContext(AuthContext).org!
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [org, setOrg] = useState<Org | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [known, setKnown] = useState(false)
   const [loadedFor, setLoadedFor] = useState<string>()
   const user = session?.user.id
@@ -20,9 +21,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const ready = known && (!user || loadedFor === user)
 
   const load = useCallback(async () => {
-    const { data } = await db.from('orgs').select('id, name, allow_shared_ai, referral_code').limit(1).maybeSingle()
-    setOrg(data)
     const id = (await db.auth.getSession()).data.session?.user.id
+    const [{ data }, own] = await Promise.all([
+      db.from('orgs').select('id, name, allow_shared_ai, referral_code').limit(1).maybeSingle(),
+      db.from('memberships').select('full_name, photo').eq('user_id', id ?? '').limit(1).maybeSingle(),
+    ])
+    setOrg(data)
+    setProfile(own.data)
     if (id) identify(id, data?.id ?? null)
   }, [])
 
@@ -30,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     db.auth.getSession().then(({ data }) => { setSession(data.session); setKnown(true) })
     const { data } = db.auth.onAuthStateChange((event, s) => {
       setSession(s)
-      if (event === 'SIGNED_OUT') { setOrg(null); setLoadedFor(undefined); forget() }
+      if (event === 'SIGNED_OUT') { setOrg(null); setProfile(null); setLoadedFor(undefined); forget() }
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -38,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) load().finally(() => setLoadedFor(user))
   }, [user, load])
 
-  return <AuthContext value={{ session, org, ready, reload: load }}>{children}</AuthContext>
+  return <AuthContext value={{ session, org, profile, ready, reload: load }}>{children}</AuthContext>
 }
 
 /** Loads data for a page. `refresh` reloads quietly, without going back to the skeleton. */

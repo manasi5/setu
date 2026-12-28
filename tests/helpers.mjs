@@ -3,8 +3,8 @@ import path from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { startStack } from '../local/stack.mjs'
 
-export const boot = (port, name, env) =>
-  startStack({ port, fresh: true, dataDir: path.resolve(import.meta.dirname, `../.local/test-${name}`), env })
+export const boot = (port, name, env, more) =>
+  startStack({ port, fresh: true, dataDir: path.resolve(import.meta.dirname, `../.local/test-${name}`), env, ...more })
 
 export async function person(s, email) {
   const db = createClient(s.url, s.anonKey, { auth: { persistSession: false } })

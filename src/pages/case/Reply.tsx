@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { DateField } from '@/components/DateField'
 import { Act, Alert } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -141,7 +142,7 @@ function Approved({ d, refresh, to }: StepProps) {
         <h2 className="mb-3 text-lg font-semibold">Did you promise the customer anything?</h2>
         <div className="flex flex-wrap gap-3">
           <Input className="min-w-56 flex-1" aria-label="Promise" placeholder="For example, change the insert every 1,000 pieces" required minLength={3} maxLength={400} value={promise} onChange={(e) => setPromise(e.target.value)} />
-          <Input className="w-44" aria-label="Promise date" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
+          <DateField className="w-44" aria-label="Promise date" value={by} onChange={setBy} />
           <Act type="submit" variant="outline" busy={busy === 'promise'}>Add promise</Act>
         </div>
       </form>

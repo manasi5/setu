@@ -1,5 +1,7 @@
+import { Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { DateField } from '@/components/DateField'
 import { Act, Field } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -7,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { fileUrl, useAction } from '@/lib/hooks'
 import { api, db, must } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import type { StepProps } from './Case'
 
 const FIELDS = [
@@ -41,15 +44,19 @@ export default function Details({ d, refresh, to, onDelete }: StepProps & { onDe
       <fieldset disabled={locked} className="grid gap-x-6 gap-y-5 sm:grid-cols-6">
         {FIELDS.map(([k, label]) => {
           const warn = first && unclear.includes(k)
-          const props = {
-            value: v[k], 'data-field': k, className: warn ? 'border-warn' : '',
-            onChange: (e: { target: { value: string } }) => { setV({ ...v, [k]: e.target.value }); setChecked(new Set(checked).add(k)) },
-          }
+          const set = (value: string) => { setV((now) => ({ ...now, [k]: value })); setChecked((now) => new Set(now).add(k)) }
+          const props = { 'data-field': k, className: warn ? 'border-warn' : '' }
+          const type = (e: { target: { value: string } }) => set(k.startsWith('qty') ? e.target.value.replace(/\D/g, '').slice(0, 9) : e.target.value)
+          // The note keeps its line after the field is corrected, so the fields below stay where they are.
+          const note = warn ? (v[k] ? 'Check this one' : 'Not found in the notice') : first && d.c.unclear_fields.includes(k) ? '\u00a0' : undefined
           return (
-            <Field key={k} label={label} warn note={warn ? (v[k] ? 'Check this one' : 'Not found in the notice') : undefined} className={k === 'defect' ? 'sm:col-span-6' : k.startsWith('part') || k === 'lot_number' ? 'sm:col-span-2' : 'sm:col-span-3'}>
+            <Field key={k} label={label} warn note={note} className={k === 'defect' ? 'sm:col-span-6' : k.startsWith('part') || k === 'lot_number' ? 'sm:col-span-2' : 'sm:col-span-3'}>
               {(id) => k === 'defect'
-                ? <Textarea id={id} required maxLength={300} {...props} />
-                : <Input id={id} {...props} type={k.startsWith('qty') ? 'number' : k === 'rejected_on' || k === 'reply_due' ? 'date' : 'text'} min={k.startsWith('qty') ? 0 : undefined} maxLength={300} />}
+                ? <Textarea id={id} required maxLength={300} value={v[k]} onChange={type} {...props} className={cn('field-sizing-fixed h-20 resize-none', props.className)} />
+                : k === 'rejected_on' || k === 'reply_due'
+                  ? <DateField id={id} value={v[k]} onChange={set} {...props} />
+                  // Not type="number": scrolling over a selected number box changes the number.
+                  : <Input id={id} value={v[k]} onChange={type} {...props} inputMode={k.startsWith('qty') ? 'numeric' : undefined} maxLength={300} />}
             </Field>
           )
         })}
@@ -58,7 +65,7 @@ export default function Details({ d, refresh, to, onDelete }: StepProps & { onDe
         {!locked && <Act type="submit" busy={busy === 'save'}>{first ? 'Details are right' : 'Save'}</Act>}
         {d.files.map((f) => <Button key={f.id} type="button" variant="outline" onClick={() => open(f.path)}>Open the file</Button>)}
         {!d.files.length && d.c.source_text && <Button type="button" variant="outline" onClick={() => setNotice(true)}>Read the notice</Button>}
-        <Button type="button" variant="ghost" className="sm:ml-auto" onClick={() => setRemoving(true)}>Delete rejection</Button>
+        <Button type="button" variant="ghost" className="text-destructive hover:text-destructive sm:ml-auto" onClick={() => setRemoving(true)}><Trash2 aria-hidden />Delete rejection</Button>
       </div>
       <Dialog open={notice} onOpenChange={setNotice}>
         <DialogContent className="max-h-[80dvh] overflow-y-auto sm:max-w-xl">

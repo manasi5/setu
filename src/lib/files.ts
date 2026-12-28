@@ -9,7 +9,7 @@ export async function shrink(file: Blob, max = 1600): Promise<Blob> {
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('This photo could not be opened.'))), 'image/jpeg', 0.82))
 }
 
-const dataUrl = (b: Blob) =>
+export const dataUrl = (b: Blob) =>
   new Promise<string>((ok) => {
     const r = new FileReader()
     r.onload = () => ok(r.result as string)

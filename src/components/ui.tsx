@@ -1,7 +1,8 @@
-import { ChevronRight } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useId } from 'react'
+import { ArrowLeft, ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { type ComponentProps, type ReactNode, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,8 +14,48 @@ export const Logo = ({ to = '/' }: { to?: string }) => (
   </Link>
 )
 
-export const Page = ({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) => (
+/** A person's photo, or the first letters of their name. */
+export const Avatar = ({ name, photo, className }: { name: string; photo: string | null; className?: string }) =>
+  photo ? <img src={photo} alt="" className={cn('size-9 shrink-0 rounded-full object-cover', className)} /> : (
+    <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-medium', className)}>
+      {name.trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0]?.toUpperCase()).join('')}
+    </span>
+  )
+
+/** Goes to the page above this one, and says which page that is. */
+export const Back = ({ to, children }: { to: string; children: ReactNode }) => (
+  <Link to={to} className="-ml-2 mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"><ArrowLeft className="size-5" aria-hidden />{children}</Link>
+)
+
+/** Signing in and setting up: the factory picture fills the screen and the form sits on a solid panel. */
+export const Scene = ({ back = '/', title, note, children }: { back?: string; title: string; note?: string; children: ReactNode }) => (
+  <div className="relative isolate flex min-h-dvh flex-col px-4 py-6 sm:px-8 lg:px-[6vw]">
+    <img src="/photos/factory.jpg" alt="" className="fixed inset-0 -z-10 size-full object-cover object-[35%_50%]" />
+    <span className="self-start rounded-lg bg-sidebar/85 px-3 py-2"><Logo /></span>
+    <main className="my-auto w-full max-w-md rounded-2xl border bg-background p-6 max-lg:mx-auto max-lg:mt-8 sm:p-8 lg:ml-auto">
+      <Back to={back}>Back</Back>
+      <h1 className="text-3xl font-semibold">{title}</h1>
+      {note && <p className="mt-1.5 text-muted-foreground">{note}</p>}
+      <div className="mt-6">{children}</div>
+    </main>
+  </div>
+)
+
+export function Password(props: ComponentProps<typeof Input>) {
+  const [shown, setShown] = useState(false)
+  const Icon = shown ? EyeOff : Eye
+  return (
+    <div className="relative">
+      <Input {...props} type={shown ? 'text' : 'password'} className="pr-12" />
+      <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"><Icon className="size-4.5" aria-hidden /></button>
+    </div>
+  )
+}
+
+export const Page = ({ title, action, back, children }: { title: ReactNode; action?: ReactNode; back?: { to: string; label: string }; children: ReactNode }) => (
   <>
+    {back && <Back to={back.to}>{back.label}</Back>}
     <div className="mb-6 flex min-h-10 items-center justify-between gap-4">
       <h1 className="text-2xl font-semibold">{title}</h1>
       {action}
@@ -28,12 +69,13 @@ export const List = ({ children }: { children: ReactNode }) => (
 )
 
 /** The whole row is the link. A badge appears only when something is wrong. */
-export const Row = ({ to, title, note, right, alert }: { to: string; title: string; note?: string; right?: string; alert?: string }) => (
+export const Row = ({ to, title, note, right, alert, extra }: { to: string; title: string; note?: string; right?: string; alert?: string; extra?: ReactNode }) => (
   <li>
     <Link to={to} className="flex items-center gap-4 px-4 py-3.5 transition-colors outline-none hover:bg-muted focus-visible:bg-muted">
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium">{title}</span>
         {note && <span className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">{note}</span>}
+        {extra}
       </span>
       {alert ? <Alert>{alert}</Alert> : right && <span className="shrink-0 text-sm text-muted-foreground">{right}</span>}
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -68,7 +110,7 @@ export const Empty = ({ title, children }: { title: string; children?: ReactNode
 )
 
 export function Field({ label, note, warn, children, className }: {
-  label: string; note?: string; warn?: boolean; className?: string; children: (id: string) => ReactNode
+  label: string; note?: ReactNode; warn?: boolean; className?: string; children: (id: string) => ReactNode
 }) {
   const id = useId()
   return (

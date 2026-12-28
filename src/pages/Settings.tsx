@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Act, Field, Loading, Page, Pick } from '@/components/ui'
 import { Button } from '@/components/ui/button'
@@ -64,7 +65,7 @@ export default function Settings() {
 
         <section>
           <h2 className="text-lg font-semibold">Plan</h2>
-          <p className="mt-1 mb-4 text-muted-foreground">Setu is free during the trial.</p>
+          <p className="mt-1 mb-4 text-muted-foreground">Setu is free during the trial. <Link to="/#pricing" className="text-primary-soft underline underline-offset-4">See the planned prices</Link></p>
           <Field label="What would you pay after that?">{(id) => <Pick id={id} value={price} onChange={answer} placeholder="Choose" options={PRICES} />}</Field>
         </section>
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, Loading } from '@/components/ui'
+import { Alert, Back, Loading } from '@/components/ui'
 import { caseTitle, due } from '@/lib/format'
 import { useData } from '@/lib/hooks'
 import { db, must } from '@/lib/supabase'
@@ -8,21 +8,22 @@ import type { Case as CaseRow, CaseFile, Evidence, Invite, Person, Question, Rep
 import { cn } from '@/lib/utils'
 import Answers from './Answers'
 import Details from './Details'
+import Investigation, { Contents } from './Investigation'
 import Questions from './Questions'
 import ReplyStep from './Reply'
+import Timeline from './Timeline'
 
 export interface CaseData {
   c: CaseRow & { customers: { name: string } }; files: CaseFile[]; questions: Question[]; invites: Invite[]
   evidence: Evidence[]; replies: Reply[]; people: Person[]
 }
 export interface StepProps { d: CaseData; refresh: () => Promise<void>; to: (step: Step) => void }
-const STEPS = { details: 'Details', questions: 'Questions', answers: 'Answers', reply: 'Reply' }
+const STEPS = { investigation: 'Investigation', details: 'Details', questions: 'Questions', answers: 'Answers', reply: 'Reply' }
 export type Step = keyof typeof STEPS
 
 const natural = (d: CaseData): Step =>
   d.c.status === 'details' ? 'details'
-    : d.c.status === 'review' || d.c.status === 'approved' ? 'reply'
-      : d.invites.some((i) => i.answered_at) ? 'answers' : 'questions'
+    : d.c.status === 'approved' ? 'reply' : 'investigation'
 
 export default function Case() {
   const { id = '' } = useParams()
@@ -52,7 +53,7 @@ export default function Case() {
   if (!d) return <Loading error={error} retry={refresh} />
   const asked = params.get('step') as Step | null
   const allowed: Record<Step, boolean> = {
-    details: true, questions: d.c.status !== 'details', answers: d.evidence.length > 0, reply: d.replies.length > 0,
+    investigation: true, details: true, questions: d.c.status !== 'details', answers: d.evidence.length > 0, reply: d.replies.length > 0,
   }
   const step = asked && allowed[asked] ? asked : natural(d)
   const to = (s: Step) => { setParams({ step: s }); scrollTo(0, 0) }
@@ -61,6 +62,7 @@ export default function Case() {
 
   return (
     <>
+      <Back to="/app/rejections">Rejections</Back>
       <div className="mb-6">
         <Link to={`/app/customers/${d.c.customer_id}`} className="text-muted-foreground underline-offset-4 hover:underline">{d.c.customers.name}</Link>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -76,9 +78,15 @@ export default function Case() {
           </button>
         ))}
       </nav>
-      {step === 'details' ? <Details key={d.c.status} {...props} onDelete={() => nav('/app/rejections', { replace: true })} />
+      <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <section aria-label={STEPS[step]} className="min-w-0">
+      {step === 'investigation' ? <Investigation {...props} />
+        : step === 'details' ? <Details key={d.c.status} {...props} onDelete={() => nav('/app/rejections', { replace: true })} />
         : step === 'questions' ? <Questions {...props} /> : step === 'answers' ? <Answers {...props} />
           : <ReplyStep key={d.replies.at(-1)!.id} {...props} />}
+      </section>
+      <Timeline d={d} to={to}>{step === 'investigation' && <Contents d={d} />}</Timeline>
+      </div>
     </>
   )
 }

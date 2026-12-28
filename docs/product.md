@@ -54,6 +54,10 @@ For **the owner or quality person at a machining workshop of up to 50 people**, 
 
 Each list line says the next step: check the details, choose who to ask, reminder due, no answer after 2 reminders, answers ready to check, reply ready to check. These are fixed rules in `src/lib/format.ts`, not predictions.
 
+## Plans *(proposal, not tested with customers)*
+
+Basic ₹599 a month for up to 5 rejections, Premium ₹1,499 with no limit. Both sit inside the price bands asked about in Settings. The trial is free, no payment is taken and no limit is enforced. Prices live only in `src/lib/plans.ts`. Anything not built is marked "Planned" on the page.
+
 ## Not in this version
 
 - Setu does not send WhatsApp messages by itself. It opens WhatsApp with the message ready, and shows when a reminder is due. Automatic sending needs a paid WhatsApp Business account.

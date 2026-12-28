@@ -145,9 +145,26 @@ export interface Fact { id: string; topic: string; question: string; text: strin
 const numbers = (s: string) => (s.match(/\d+(?:\.\d+)?/g) ?? []).map(Number)
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+const COMMON = new Set(('the and are was were has have had been being this that these those from with for our its their there they ' +
+  'after before during when then than any all also into onto about yes operator').split(' '))
+/** Meaning-carrying words, cut to five letters so "measure" and "measured" match. */
+const keyWords = (s: string) =>
+  (s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length > 2 && !COMMON.has(w)).map((w) => w.slice(0, 5))
+const negative = (s: string) => /\b(no|not|never|none|nobody|nothing|without|cannot)\b|n['’]t\b/i.test(s)
+const future = (s: string) => /\b(will|shall|going to|plan to)\b/i.test(s)
+
+/** Does the sentence only say what the cited answers say? When unsure it answers no, and a person decides. */
+function saidIn(claim: string, cited: Fact[]): boolean {
+  // "Yes" repeats the question, so only then do the question's words count as said.
+  const said = cited.map((f) => (/^\s*yes\b/i.test(f.text) ? `${f.text} ${f.question}` : f.text)).join(' ')
+  const have = new Set(keyWords(said)), need = keyWords(claim)
+  return need.length > 0 && need.filter((w) => have.has(w)).length / need.length >= 0.75 &&
+    negative(claim) === cited.some((f) => negative(f.text)) && (!future(claim) || future(said))
+}
+
 /**
- * The last word on every drafted sentence. A sentence stays "confirmed" only if it cites accepted
- * answers and uses no number that those answers lack. A cause is never confirmed by software.
+ * The last word on every drafted sentence. A sentence stays "confirmed" only if the accepted answers it
+ * cites say the same thing, numbers included. Software never confirms a cause or a future action.
  */
 export function checkStatements(raw: unknown, facts: Fact[], operatorNames: string[]): Statement[] {
   if (!Array.isArray(raw)) return []
@@ -160,13 +177,13 @@ export function checkStatements(raw: unknown, facts: Fact[], operatorNames: stri
     const cited: string[] = (Array.isArray(r.evidence_ids) ? r.evidence_ids : []).map(String)
     const ids = [...new Set(cited)].filter((i) => byId.has(i))
     const known = ids.flatMap((i) => numbers(byId.get(i)!.text + ' ' + byId.get(i)!.question))
-    const backed = ids.length > 0 && numbers(text).every((n) => known.includes(n))
+    const backed = ids.length > 0 && numbers(text).every((n) => known.includes(n)) && saidIn(text, ids.map((i) => byId.get(i)!))
     return [{
       id: crypto.randomUUID(),
       section: section as Statement['section'],
       text,
       evidence_ids: ids,
-      status: backed && section !== 'cause' ? 'confirmed' : 'not_confirmed',
+      status: backed && section === 'containment' ? 'confirmed' : 'not_confirmed',
     }]
   })
 }

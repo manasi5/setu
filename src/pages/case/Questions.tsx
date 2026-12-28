@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
+import { encode } from 'uqr'
 import { Act, Alert, Field, Pick } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -113,6 +114,10 @@ function Share({ url, person, workshop }: { url: string; person: Person; worksho
   return (
     <div className="grid gap-4">
       <DialogTitle className="text-lg font-semibold">Send this link to {person.name}</DialogTitle>
+      <div className="grid justify-items-center gap-2">
+        <QrCode text={url} label={`QR code for ${person.name}`} />
+        <p className="text-center text-sm text-muted-foreground">Scan with a phone camera, or send the link</p>
+      </div>
       <Input readOnly aria-label="Link" value={url} onFocus={(e) => e.target.select()} />
       <div className="grid gap-3">
         <Button nativeButton={false} render={<a href={`https://wa.me/${to}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" />}>Open WhatsApp</Button>
@@ -120,6 +125,17 @@ function Share({ url, person, workshop }: { url: string; person: Person; worksho
       </div>
       <p className="text-sm text-muted-foreground">Works for 7 days. Anyone with the link can answer.</p>
     </div>
+  )
+}
+
+/** Always black on white with a clear edge, so phone cameras can read it. */
+function QrCode({ text, label }: { text: string; label: string }) {
+  const { data, size } = encode(text, { border: 4 })
+  const path = data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('')
+  return (
+    <svg role="img" aria-label={label} viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="size-52 rounded-lg bg-white">
+      <path d={path} fill="#000" />
+    </svg>
   )
 }
 

@@ -12,7 +12,7 @@ import pg from 'pg'
 const root = path.resolve(import.meta.dirname, '..')
 const lib = path.join(root, 'node_modules/@embedded-postgres/darwin-arm64/native/lib')
 
-export async function startStack({ port = 54321, dataDir = path.join(root, '.local/data'), fresh = false, env = {} } = {}) {
+export async function startStack({ port = 54321, dataDir = path.join(root, '.local/data'), fresh = false, env = {}, oauth = false } = {}) {
   const [dbPort, restPort, apiPort, opPort] = [port + 1, port + 2, port + 3, port + 4]
   if (fresh) fs.rmSync(dataDir, { recursive: true, force: true })
   fs.mkdirSync(dataDir, { recursive: true })
@@ -34,10 +34,22 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
   await db.start()
   const sql = new pg.Pool({ connectionString: `postgres://postgres:postgres@127.0.0.1:${dbPort}/postgres` })
   sql.on('error', () => {}) // an idle connection was dropped, for example by a network change; the pool opens a new one
-  if (isNew) {
-    await sql.query(fs.readFileSync(path.join(root, 'local/supabase-base.sql'), 'utf8'))
-    const dir = path.join(root, 'supabase/migrations')
-    for (const f of fs.readdirSync(dir).sort()) await sql.query(fs.readFileSync(path.join(dir, f), 'utf8'))
+  if (isNew) await sql.query(fs.readFileSync(path.join(root, 'local/supabase-base.sql'), 'utf8'))
+  // Existing data is kept: only migrations it has not seen are run. Older folders had the first three and no list.
+  await sql.query('create schema if not exists local')
+  const { rows: [{ known }] } = await sql.query(`select to_regclass('local.migrations') is not null as known`)
+  await sql.query('create table if not exists local.migrations (name text primary key)')
+  if (!known && !isNew) await sql.query(`insert into local.migrations values ('001_schema.sql'), ('002_security.sql'), ('003_metrics.sql')`)
+  const dir = path.join(root, 'supabase/migrations')
+  const done = new Set((await sql.query('select name from local.migrations')).rows.map((r) => r.name))
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && !done.has(f)).sort()) {
+    const c = await sql.connect()
+    try {
+      await c.query('begin')
+      await c.query(fs.readFileSync(path.join(dir, f), 'utf8'))
+      await c.query('insert into local.migrations values ($1)', [f])
+      await c.query('commit')
+    } catch (e) { await c.query('rollback'); throw e } finally { c.release() }
   }
 
   const children = []
@@ -76,7 +88,8 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
   const session = async (u) => {
     const refresh = randomBytes(16).toString('hex')
     await sql.query('insert into auth.refresh_tokens values ($1,$2)', [createHash('sha256').update(refresh).digest('hex'), u.id])
-    const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: {}, app_metadata: {}, created_at: u.created_at }
+    const by = u.encrypted_password ? 'email' : 'google'
+    const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, user_metadata: by === 'google' ? { full_name: 'Meera Joshi' } : {}, app_metadata: { provider: by, providers: [by] }, created_at: u.created_at }
     return {
       access_token: await jwt({ sub: u.id, role: 'authenticated', aud: 'authenticated', email: u.email }, '1h'),
       token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: refresh, user,
@@ -85,7 +98,20 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
   const hash = (pw, salt = randomBytes(8).toString('hex')) => `${salt}:${scryptSync(pw, salt, 32).toString('hex')}`
   const authFail = (code, msg, status = 400) => [status, { code: status, error_code: code, msg }]
 
-  async function auth(p, q, req, body) {
+  async function auth(p, q, req, body, res) {
+    if (p === '/settings') return [200, { external: { google: oauth, apple: oauth, email: true } }]
+    // Tests only: stands in for the trip to Google, and comes back signed in the way Supabase does.
+    if (p === '/authorize' && oauth) {
+      const to = new URL(q.get('redirect_to'))
+      if (q.get('provider') === 'apple') to.hash = 'error=access_denied&error_description=cancelled'
+      else {
+        await sql.query('insert into auth.users (id,email) values ($1,$2) on conflict do nothing', [randomUUID(), 'google@test.local'])
+        const s = await session((await sql.query(`select * from auth.users where email='google@test.local'`)).rows[0])
+        to.hash = new URLSearchParams({ access_token: s.access_token, refresh_token: s.refresh_token, expires_in: '3600', expires_at: String(s.expires_at), token_type: 'bearer' }).toString()
+      }
+      res.writeHead(302, { location: to.href }); res.end()
+      return
+    }
     const b = body.length ? JSON.parse(body) : {}
     if (p === '/signup') {
       if ((b.password ?? '').length < 8) return authFail('weak_password', 'Password should be at least 8 characters', 422)
@@ -94,7 +120,7 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
     }
     if (p === '/token' && q.get('grant_type') === 'password') {
       const u = (await sql.query('select * from auth.users where email=lower($1)', [b.email])).rows[0]
-      if (u) {
+      if (u?.encrypted_password) {
         const [salt] = u.encrypted_password.split(':')
         if (timingSafeEqual(Buffer.from(hash(b.password, salt)), Buffer.from(u.encrypted_password))) return [200, await session(u)]
       }
@@ -107,7 +133,11 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
     if (p === '/user') {
       const c = await claimsOf(req)
       const u = c?.sub && (await sql.query('select * from auth.users where id=$1', [c.sub])).rows[0]
-      return u ? [200, { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, created_at: u.created_at }] : authFail('bad_jwt', 'invalid JWT', 401)
+      if (u && req.method === 'PUT' && b.password) {
+        if (b.password.length < 8) return authFail('weak_password', 'Password should be at least 8 characters', 422)
+        await sql.query('update auth.users set encrypted_password=$2 where id=$1', [u.id, hash(b.password)])
+      }
+      return u ? [200, { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: { providers: [u.encrypted_password ? 'email' : 'google'] }, user_metadata: u.encrypted_password ? {} : { full_name: 'Meera Joshi' }, created_at: u.created_at }] : authFail('bad_jwt', 'invalid JWT', 401)
     }
     if (p === '/logout') return [204, null]
     if (p === '/recover') return [200, {}] // no email is sent locally
@@ -179,7 +209,7 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
       const [, area, , rest] = /^\/(auth|rest|storage|functions)\/(v1)(\/.*)$/.exec(u.pathname) ?? []
       if (area === 'rest') return proxy(restPort, rest + u.search, req, body, res)
       if (area === 'functions') return proxy(rest.startsWith('/operator') ? opPort : apiPort, rest, req, body, res)
-      const out = area === 'auth' ? await auth(rest, u.searchParams, req, body)
+      const out = area === 'auth' ? await auth(rest, u.searchParams, req, body, res)
         : area === 'storage' ? await storage(decodeURIComponent(rest), u.searchParams, req, body, res) : [404, {}]
       if (!Array.isArray(out)) return
       res.writeHead(out[0], { 'content-type': 'application/json', 'access-control-allow-origin': '*' })

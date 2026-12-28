@@ -5,12 +5,13 @@ const KIND = { voice: 'voice note', photo: 'photo', text: 'written answer', unkn
 
 /** The approved reply as plain blocks, shared by the screen, "Copy" and the Word file. */
 export function buildReply(reply: Reply, c: Case, evidence: Evidence[], workshop: string) {
-  const used = [...new Set(reply.statements.filter((s) => s.status === 'confirmed').flatMap((s) => s.evidence_ids))]
+  const accepted = new Set(evidence.filter((e) => e.review === 'accepted').map((e) => e.id))
+  const used = [...new Set(reply.statements.filter((s) => s.status !== 'not_confirmed').flatMap((s) => s.evidence_ids))].filter((id) => accepted.has(id))
   const mark = (ids: string[]) => ids.map((i) => used.indexOf(i) + 1).filter((n) => n > 0).map((n) => `[${n}]`).join('')
   const sections = (Object.keys(SECTIONS) as Section[]).map((k) => ({
     heading: SECTIONS[k],
     points: reply.statements.filter((s) => s.section === k).map((s) =>
-      s.status === 'confirmed' ? `${s.text} ${mark(s.evidence_ids)}`.trim() : s.status === 'not_confirmed' ? `${s.text} (Not confirmed yet)` : s.text),
+      s.status === 'not_confirmed' ? `${s.text} (Not confirmed yet)` : `${s.text} ${mark(s.evidence_ids)}`.trim()),
   })).filter((s) => s.points.length)
   const sources = used.flatMap((id, i) => {
     const e = evidence.find((x) => x.id === id)

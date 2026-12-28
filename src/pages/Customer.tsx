@@ -1,11 +1,14 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { DateField } from '@/components/DateField'
 import { Act, Alert, List, Loading, Page, Row } from '@/components/ui'
+import { Track } from '@/components/Workflow'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { caseTitle, date, daysLeft, due, stage } from '@/lib/format'
 import { useAction, useData, useOrg } from '@/lib/hooks'
 import { db, must } from '@/lib/supabase'
+import { stageOf } from '@/lib/workflow'
 import type { Case, Customer as Cust, Invite, Promise_ } from '@/lib/types'
 
 export default function Customer() {
@@ -38,14 +41,14 @@ export default function Customer() {
   const contact = [data.contact_name, data.contact_email].filter(Boolean).join(', ')
 
   return (
-    <Page title={data.name} action={<Link to={`/app/rejections/new?customer=${id}`} className={buttonVariants()}>Add rejection</Link>}>
+    <Page title={data.name} back={{ to: '/app/customers', label: 'Customers' }} action={<Link to={`/app/rejections/new?customer=${id}`} className={buttonVariants()}>Add rejection</Link>}>
       {contact && <p className="-mt-4 mb-6 text-muted-foreground">{contact}</p>}
       <h2 className="mb-3 text-lg font-semibold">Rejections</h2>
       {cases.length ? (
         <List>
           {cases.map((c) => {
             const d = due(c.reply_due), open = c.status !== 'approved'
-            return <Row key={c.id} to={`/app/rejections/${c.id}`} title={caseTitle(c)} note={stage(c, c.invites)} right={open ? d.text : undefined} alert={open && d.late ? d.text : undefined} />
+            return <Row key={c.id} to={`/app/rejections/${c.id}`} title={caseTitle(c)} note={stage(c, c.invites)} right={open ? d.text : undefined} alert={open && d.late ? d.text : undefined} extra={<Track stage={stageOf(c, c.invites, data.promises)} />} />
           })}
         </List>
       ) : <p className="text-muted-foreground">None recorded.</p>}
@@ -67,7 +70,7 @@ export default function Customer() {
       )}
       <form onSubmit={add} className="flex flex-wrap gap-3">
         <Input className="min-w-56 flex-1" aria-label="Promise" placeholder="What did you promise?" required minLength={3} maxLength={400} value={text} onChange={(e) => setText(e.target.value)} />
-        <Input className="w-44" aria-label="Promise date" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
+        <DateField className="w-44" aria-label="Promise date" value={by} onChange={setBy} />
         <Act type="submit" variant="outline" busy={busy === 'add'}>Add promise</Act>
       </form>
     </Page>

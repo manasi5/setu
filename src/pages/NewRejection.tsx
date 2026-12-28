@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react'
+import { Building2, FileText, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Act, Field, Loading, Page, Pick } from '@/components/ui'
@@ -9,35 +9,37 @@ import { readDocument } from '@/lib/files'
 import { useAction, useData, useOrg } from '@/lib/hooks'
 import { api, db, must } from '@/lib/supabase'
 import { track } from '@/lib/track'
-
-const NEW = 'new'
+import { cn } from '@/lib/utils'
 
 export default function NewRejection() {
   const org = useOrg()
   const go = useNavigate()
   const [params] = useSearchParams()
   const { busy, go: run } = useAction()
-  const [customer, setCustomer] = useState(params.get('customer') ?? '')
-  const [name, setName] = useState('')
+  const from = params.get('customer')
+  const [customer, setCustomer] = useState(from ?? '')
+  const [picked, setPicked] = useState<'existing' | 'new'>()
+  const [who, setWho] = useState({ name: '', contact_name: '', contact_email: '' })
   const [file, setFile] = useState<File | null>(null)
   const [text, setText] = useState('')
   const [over, setOver] = useState(false)
   const { data, error, refresh } = useData(async () => must(await db.from('customers').select('id, name').eq('is_sample', false).order('name')), [])
   if (!data) return <Loading error={error} retry={refresh} />
-  const chosen = customer || (data.length ? '' : NEW)
+  const kind = picked ?? (data.length ? 'existing' : 'new')
+  const type = (k: keyof typeof who) => (e: { target: { value: string } }) => setWho((w) => ({ ...w, [k]: e.target.value }))
 
   const save = (e: FormEvent) => {
     e.preventDefault()
     run('save', async () => {
-      if (!chosen) throw new Error('Choose the customer')
+      if (kind === 'existing' && !customer) throw new Error('Choose the customer')
       if (!file && !text.trim()) throw new Error('Add the rejection file or paste its text')
       if (file && file.size > 10_485_760) throw new Error('The file is larger than 10 MB')
       const doc = file ? await readDocument(file) : { text: text.trim(), images: [] }
-      let customer_id = chosen
-      if (chosen === NEW) {
-        customer_id = must(await db.from('customers').insert({ org_id: org.id, name: name.trim() }).select('id').single()).id
+      let customer_id = customer
+      if (kind === 'new') {
+        customer_id = must(await db.from('customers').insert({ org_id: org.id, name: who.name.trim(), contact_name: who.contact_name.trim() || null, contact_email: who.contact_email.trim() || null }).select('id').single()).id
         track('customer_added', { is_sample: false })
-        setCustomer(customer_id)
+        setCustomer(customer_id); setPicked('existing') // if a later step fails, trying again must not add them twice
         await refresh()
       }
       const c = must(await db.from('cases').insert({ org_id: org.id, customer_id, source_text: doc.text || null }).select('id').single())
@@ -52,12 +54,32 @@ export default function NewRejection() {
   }
 
   return (
-    <Page title="Add rejection">
+    <Page title="Add rejection" back={from ? { to: `/app/customers/${from}`, label: 'Customer' } : { to: '/app/rejections', label: 'Rejections' }}>
       <form onSubmit={save} className="grid max-w-xl gap-6">
-        <Field label="Customer">
-          {(id) => <Pick id={id} value={chosen} onChange={setCustomer} placeholder="Choose" options={{ ...Object.fromEntries(data.map((c) => [c.id, c.name])), [NEW]: 'New customer' }} />}
-        </Field>
-        {chosen === NEW && <Field label="Customer name">{(id) => <Input id={id} required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} />}</Field>}
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Who rejected the lot?</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([['existing', 'Existing customer', data.length ? 'Choose from your list' : 'None added yet', Building2], ['new', 'New customer', 'Add their details now', Plus]] as const).map(([k, label, note, Icon]) => {
+              const off = k === 'existing' && !data.length
+              return (
+                <label key={k} className={cn('flex items-center gap-3 rounded-lg border bg-card p-4 transition-colors focus-within:ring-3 focus-within:ring-ring/50', kind === k && 'border-signal bg-muted', off ? 'opacity-50' : 'cursor-pointer hover:bg-muted')}>
+                  <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{label}</span><span className="block text-sm text-muted-foreground">{note}</span></span>
+                  <input type="radio" name="kind" value={k} aria-label={label} className="size-4 accent-signal" checked={kind === k} disabled={off} onChange={() => setPicked(k)} />
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+        {kind === 'existing' ? (
+          <Field label="Customer">{(id) => <Pick id={id} value={customer} onChange={setCustomer} placeholder="Choose" options={Object.fromEntries(data.map((c) => [c.id, c.name]))} />}</Field>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Customer name" className="sm:col-span-2">{(id) => <Input id={id} required maxLength={160} value={who.name} onChange={type('name')} />}</Field>
+            <Field label="Contact person (optional)">{(id) => <Input id={id} maxLength={160} value={who.contact_name} onChange={type('contact_name')} />}</Field>
+            <Field label="Contact email (optional)">{(id) => <Input id={id} type="email" value={who.contact_email} onChange={type('contact_email')} />}</Field>
+          </div>
+        )}
         {file ? (
           <div className="flex h-32 items-center gap-3 rounded-lg border bg-card px-4">
             <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -74,7 +96,7 @@ export default function NewRejection() {
             <input type="file" className="sr-only" accept="application/pdf,image/*,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
         )}
-        {!file && <Field label="Or paste the email">{(id) => <Textarea id={id} className="max-h-80 min-h-36" maxLength={60000} value={text} onChange={(e) => setText(e.target.value)} />}</Field>}
+        {!file && <Field label="Or paste the email">{(id) => <Textarea id={id} className="field-sizing-fixed h-48" maxLength={60000} value={text} onChange={(e) => setText(e.target.value)} />}</Field>}
         <Act type="submit" busy={!!busy} className="justify-self-start">Read the rejection</Act>
       </form>
     </Page>
