@@ -1,0 +1,17 @@
+project_id = "setu"
+
+[auth]
+minimum_password_length = 8
+
+# Off, because Supabase's built-in email is only for testing. Turn on after adding your own SMTP.
+[auth.email]
+enable_confirmations = false
+
+# Both functions check the caller themselves: "api" by session, "operator" by signed link.
+[functions.api]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.operator]
+verify_jwt = false
+import_map = "./functions/deno.json"

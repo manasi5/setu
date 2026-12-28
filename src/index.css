@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./fonts.css";
+
+@custom-variant dark (&:is(.dark *):not(:is(.light *)));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Anek Devanagari Variable', system-ui, sans-serif;
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: dark;
+    --background: #050c1b;          /* near-black navy */
+    --foreground: #eaf1ff;
+    --card: #0b1730;
+    --card-foreground: #eaf1ff;
+    --popover: #0f1d3b;
+    --popover-foreground: #eaf1ff;
+    --primary: #2563eb;             /* electric blue: the one main action on a screen */
+    --primary-foreground: #ffffff;
+    --secondary: #16264a;
+    --secondary-foreground: #eaf1ff;
+    --muted: #11203f;
+    --muted-foreground: #9db0d0;
+    --accent: #16264a;
+    --accent-foreground: #eaf1ff;
+    --destructive: #ff8f7a;
+    --warn: #ffb46b;                /* orange: only for what needs attention */
+    --warn-soft: #3a2614;
+    --border: #1b2c50;
+    --input: #4a6396;
+    --ring: #4cc3ff;
+    --radius: 0.5rem;
+}
+
+/* The operator's phone page: light, to stay readable on a bright shop floor. */
+.light {
+    color-scheme: light;
+    --background: #f5f8fd;
+    --foreground: #0c1a33;
+    --card: #ffffff;
+    --card-foreground: #0c1a33;
+    --primary: #1d4ed8;
+    --secondary: #e0e9f9;
+    --secondary-foreground: #0c1a33;
+    --muted: #eaf0fa;
+    --muted-foreground: #4d5d7a;
+    --accent: #eaf0fa;
+    --accent-foreground: #0c1a33;
+    --destructive: #b3361f;
+    --border: #d5dfef;
+    --input: #8a9ab5;
+    --ring: #1d4ed8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    font-size: 17px; /* Anek runs small */
+    -webkit-font-smoothing: antialiased;
+    }
+  h1, h2, h3 { text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
