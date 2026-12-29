@@ -60,6 +60,6 @@ Basic ₹599 a month for up to 5 rejections, Premium ₹1,499 with no limit. Bot
 
 ## Not in this version
 
-- Setu does not send WhatsApp messages by itself. It opens WhatsApp with the message ready, and shows when a reminder is due. Automatic sending needs a paid WhatsApp Business account.
+- Setu does not send messages by itself. It shows a QR code and a message to copy, and shows when a reminder is due. Automatic sending on WhatsApp needs a paid WhatsApp Business account.
 - One login per workshop. The database already supports more members.
 - Word files cannot be read. Paste the text instead.

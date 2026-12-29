@@ -24,7 +24,7 @@ const PROMISES = [
 const LINKS = [['#how', 'How it works'], ['#features', 'Features'], ['#benefits', 'Benefits'], ['#pricing', 'Pricing']]
 const FEATURES = [
   ['Asks again when an answer is vague', 'If the operator says “operator error”, Setu asks what exactly happened.'],
-  ['Shows when to remind someone', 'After four hours without an answer, the reminder is ready to send from your WhatsApp.'],
+  ['Shows when to remind someone', 'After four hours without an answer, the reminder is ready to share.'],
   ['Keeps every promise in one place', 'What you promised each customer stays on their page, with its date.'],
   ['Puts the week in order', 'The first screen lists what is late, what needs you and what is only waiting.'],
 ]
@@ -33,7 +33,7 @@ const BENEFITS = [
   ['The machine operator', 'They answer in their own language in a few minutes. The questions ask about the job, not about blame.'],
   ['Your customer’s quality team', 'They get a clear reply with numbered records behind it. Open points are marked, not hidden.'],
 ]
-const COSTS = [['Setting up', '₹0'], ['Operators', '₹0, no login or app'], ['WhatsApp', '₹0, sent from your own number'], ['AI reading and voice', '₹0, included']]
+const COSTS = [['Setting up', '₹0'], ['Operators', '₹0, no login or app'], ['Sharing the link', '₹0, by QR code or a copied message'], ['AI reading and voice', '₹0, included']]
 
 export default function Landing() {
   const { session } = useAuth()
@@ -100,7 +100,7 @@ export default function Landing() {
             </dl>
           </Step>
 
-          <Step flip title="Ask the operator" text="Send a link on WhatsApp. The operator answers one question at a time in Hindi, Marathi or English, by speaking, taking a photo or writing. There is no app to install and no login.">
+          <Step flip title="Ask the operator" text="Show a QR code or send a link. The operator answers one question at a time in Hindi, Marathi or English, by speaking, taking a photo or writing. There is no app to install and no login.">
             <Phone />
           </Step>
 

@@ -1,6 +1,6 @@
 import { type AiContext, askAi, type Media } from './ai.ts'
 import {
-  BASE_QUESTIONS, checkExtraction, checkStatements, type Details, draftByRules, extractByRules, type Fact, type Field, FIELDS,
+  BASE_QUESTIONS, checkExtraction, checkStatements, type Details, draftByRules, type Fact, type Field, FIELDS, fillFromText,
   FOLLOW_UP, isVague, type Q, type Statement,
 } from './rules.ts'
 
@@ -34,10 +34,11 @@ ${text || '(see the attached picture)'}
   if (found) {
     const { details, unclear, source } = found.value
     // A picture has no original text to check against, so the person confirms every field.
-    return { details, unclear: text ? unclear : [...FIELDS], source, by: found.by }
+    return { details: fillFromText(details, text), unclear: text ? unclear : [...FIELDS], source, by: found.by }
   }
-  const details: Details = text ? extractByRules(text) : {}
-  return { details, unclear: FIELDS.filter((f) => details[f] == null) as Field[], source: text, by: 'rules' }
+  const details = fillFromText({}, text)
+  const guessed = details.defect === text.trim() // the whole note, not a line labelled "Defect"
+  return { details, unclear: FIELDS.filter((f) => details[f] == null || (guessed && f === 'defect')) as Field[], source: text, by: 'rules' }
 }
 
 export async function planQuestions(ai: AiContext, details: Details, source: string): Promise<{ questions: Q[]; by: string }> {

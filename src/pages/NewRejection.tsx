@@ -1,6 +1,7 @@
 import { Building2, FileText, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Act, Field, Loading, Page, Pick } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,11 +31,12 @@ export default function NewRejection() {
 
   const save = (e: FormEvent) => {
     e.preventDefault()
-    run('save', async () => {
+    const read = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value !== 'save'
+    run(read ? 'read' : 'save', async () => {
       if (kind === 'existing' && !customer) throw new Error('Choose the customer')
-      if (!file && !text.trim()) throw new Error('Add the rejection file or paste its text')
       if (file && file.size > 10_485_760) throw new Error('The file is larger than 10 MB')
-      const doc = file ? await readDocument(file) : { text: text.trim(), images: [] }
+      const doc = !file ? { text: text.trim(), images: [] }
+        : await readDocument(file).catch((x) => { if (read) throw x; return { text: '', images: [] } }) // saving keeps a file that cannot be read
       let customer_id = customer
       if (kind === 'new') {
         customer_id = must(await db.from('customers').insert({ org_id: org.id, name: who.name.trim(), contact_name: who.contact_name.trim() || null, contact_email: who.contact_email.trim() || null }).select('id').single()).id
@@ -48,7 +50,9 @@ export default function NewRejection() {
         must(await db.storage.from('case-files').upload(path, file, { contentType: file.type }))
         must(await db.from('case_files').insert({ org_id: org.id, case_id: c.id, path, name: file.name.slice(0, 200), mime: file.type, size: file.size }))
       }
-      await api('extract', { case_id: c.id, images: doc.images })
+      // A file or text always fills in the details; with neither, the person types them. It is saved by now. If reading fails, open it to fill in by hand; staying here would add it twice.
+      if (doc.text || doc.images.length) await api('extract', { case_id: c.id, images: doc.images }).catch(() => toast.error('Saved, but Setu could not read it. Fill in the details yourself.'))
+      if (!read) toast.success('Saved')
       go(`/app/rejections/${c.id}`, { replace: true })
     })
   }
@@ -97,7 +101,10 @@ export default function NewRejection() {
           </label>
         )}
         {!file && <Field label="Or paste the email">{(id) => <Textarea id={id} className="field-sizing-fixed h-48" maxLength={60000} value={text} onChange={(e) => setText(e.target.value)} />}</Field>}
-        <Act type="submit" busy={!!busy} className="justify-self-start">Read the rejection</Act>
+        <div className="flex flex-wrap gap-3">
+          <Act type="submit" busy={busy === 'read'} disabled={!!busy}>{file || text.trim() ? 'Read the rejection' : 'Fill in the details'}</Act>
+          <Act type="submit" value="save" variant="outline" busy={busy === 'save'} disabled={!!busy}>Save</Act>
+        </div>
       </form>
     </Page>
   )

@@ -50,7 +50,7 @@ export function PersonForm({ person, done }: { person?: Person; done: (id?: stri
     <form onSubmit={save} className="grid gap-5">
       <DialogTitle className="text-lg font-semibold">{person ? 'Edit person' : 'Add person'}</DialogTitle>
       <Field label="Name">{(id) => <Input id={id} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-      <Field label="WhatsApp number (optional)">{(id) => <Input id={id} type="tel" inputMode="tel" pattern="[+0-9 \-]{10,16}" title="10 digits, or with country code" value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>
+      <Field label="Phone number (optional)">{(id) => <Input id={id} type="tel" inputMode="tel" pattern="[+0-9 \-]{10,16}" title="10 digits, or with country code" value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>
       <Field label="Language">{(id) => <Pick id={id} value={language} onChange={(v) => setLanguage(v as Lang)} options={LANGS} />}</Field>
       <Act type="submit" busy={!!busy}>{person ? 'Save' : 'Add person'}</Act>
     </form>

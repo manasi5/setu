@@ -43,6 +43,55 @@ test('a real case never goes to a provider that may learn from it, until the own
   assert.match((await a.call('extract', { case_id: real })).by, /^gemini/)
 })
 
+test('a short note is never lost: what the AI leaves empty is filled from the note, and marked to check', async () => {
+  const { customer_id } = (await a.db.from('cases').select('customer_id').eq('id', real).single()).data
+  const read = async (source_text, json) => {
+    const c = (await a.db.from('cases').insert({ org_id: a.org, customer_id, source_text }).select('id').single()).data.id
+    ai.on(() => ({ json }))
+    const r = await a.call('extract', { case_id: c })
+    return { ...r, ...(await a.db.from('cases').select('*').eq('id', c).single()).data }
+  }
+  const note = await read('10 pieces came back, hole is too big', {})
+  assert.equal(note.defect, '10 pieces came back, hole is too big')
+  assert.ok(note.unclear.includes('defect'))
+  const labelled = await read('Part name: Gear\nDefect: Burr on tooth', {})
+  assert.deepEqual([labelled.part_name, labelled.defect], ['Gear', 'Burr on tooth'])
+  const flat = await read('5 gears rejected for burr on tooth', { part_name: 'gears', defect: 'burr on tooth', qty_rejected: 5, lot_number: 'L-9' })
+  assert.deepEqual([flat.part_name, flat.defect, flat.qty_rejected], ['gears', 'burr on tooth', 5])
+  assert.ok(flat.unclear.includes('lot_number') && !flat.unclear.includes('defect'), 'a value that is not in the note is still marked')
+})
+
+test('a PDF with its details in a table is read too', async () => {
+  const { customer_id } = (await a.db.from('cases').select('customer_id').eq('id', real).single()).data
+  ai.on(() => ({ status: 500 })) // no AI answers, so only the plain rules read it
+  const read = async (source_text) => {
+    const c = (await a.db.from('cases').insert({ org_id: a.org, customer_id, source_text }).select('id').single()).data.id
+    await a.call('extract', { case_id: c })
+    return (await a.db.from('cases').select('*').eq('id', c).single()).data
+  }
+  const c = await read(`REJECTION ID STATUS
+REJ-2026-00842 REJECTED
+1. Rejection Details
+Field Details
+Product Industrial Steel Shaft
+Part number SS-2045
+Lot number LOT-SS-2026-184
+Quantity received 1,000 units
+Quantity rejected 275 units
+Inspection date 28 December 2026
+2. Reason for Rejection
+The received steel shafts failed dimensional inspection. The specified diameter was 25.00 mm ± 0.05 mm, while
+recorded measurements ranged between 25.12 mm and 25.18 mm.
+3. Evidence Available
+Defect photographs Available`)
+  assert.deepEqual([c.part_name, c.part_number, c.lot_number, c.qty_sent, c.qty_rejected, c.rejected_on],
+    ['Industrial Steel Shaft', 'SS-2045', 'LOT-SS-2026-184', 1000, 275, '2026-12-28'])
+  assert.match(c.defect, /^The received steel shafts failed .* 25\.18 mm\.$/)
+  assert.deepEqual(c.unclear_fields, ['reply_due'], 'the notice gives no reply date')
+  const prose = await read(`Dear team,\nProduct quality was poor in the last lot and this must not happen again.\n${'Please look into it. '.repeat(20)}`)
+  assert.deepEqual([prose.part_name, prose.lot_number, prose.defect], [null, null, null], 'ordinary sentences are not taken for a table')
+})
+
 test('broken AI output is dropped, and rules finish the job', async () => {
   ai.seen.length = 0
   ai.on(() => ({ json: 'Sure! Here are some questions' }))

@@ -174,6 +174,65 @@ try {
   assert.equal(await q.getByText('Orbit Drives').count(), 1, 'the customer is added once')
   step('new and existing customers, steady fields, calendar, back and delete')
 
+  const add = async (text) => {
+    await q.goto(`${base}/app/rejections/new`)
+    await q.getByRole('combobox').click()
+    await q.getByRole('option', { name: 'Orbit Drives' }).click()
+    if (text) await q.getByRole('textbox', { name: 'Or paste the email' }).fill(text)
+  }
+  await add('10 pieces came back, hole is too big')
+  await q.getByRole('button', { name: 'Read the rejection' }).click()
+  await q.getByRole('button', { name: 'Details are right' }).waitFor()
+  assert.equal(await q.getByLabel('Defect').inputValue(), '10 pieces came back, hole is too big', 'a short note is not lost')
+  await shot(q, 'a-short-note')
+  step('a short note is read')
+
+  await add()
+  await shot(q, 'a-save')
+  await q.getByRole('button', { name: 'Save', exact: true }).click()
+  await q.getByLabel('Part', { exact: true }).fill('Bush')
+  await q.getByRole('button', { name: 'Save', exact: true }).click()
+  await q.getByText('Saved', { exact: true }).last().waitFor()
+  await q.reload()
+  await q.getByRole('button', { name: 'Details are right' }).waitFor()
+  assert.equal(await q.getByLabel('Part', { exact: true }).inputValue(), 'Bush', 'saved without finishing')
+  await shot(q, 'a-saved')
+  step('save without reading, and save half-filled details')
+
+  await add()
+  await shot(q, 'a-manual')
+  await q.getByRole('button', { name: 'Fill in the details' }).click()
+  await q.getByLabel('Defect').fill('Dent on face')
+  await q.getByRole('button', { name: 'Details are right' }).click()
+  await q.getByText('Who ran this job?').waitFor()
+  step('no file: details typed in by hand')
+
+  const sheet = await (await browser.newContext()).newPage()
+  await sheet.setContent('<table><tr><td>Product<td>Steel shaft<tr><td>Part number<td>SS-2045<tr><td>Quantity rejected<td>275 units</table><h2>2. Reason for Rejection</h2><p>Diameter is 25.18 mm, limit 25.05 mm.</p>')
+  const pdf = { name: 'table.pdf', mimeType: 'application/pdf', buffer: await sheet.pdf() }
+  await sheet.context().close()
+  for (const name of ['Read the rejection', 'Save']) {
+    await add()
+    await q.locator('input[type=file]').setInputFiles(pdf)
+    await q.getByRole('button', { name, exact: true }).click()
+    await q.getByRole('button', { name: 'Details are right' }).waitFor()
+    assert.deepEqual(await Promise.all(['Part', 'Part number', 'Pieces rejected', 'Defect'].map((l) => q.getByLabel(l, { exact: true }).inputValue())),
+      ['Steel shaft', 'SS-2045', '275', 'Diameter is 25.18 mm, limit 25.05 mm.'], name)
+  }
+  await shot(q, 'a-pdf-table')
+  step('a PDF fills in the details, with either button')
+
+  const rows = async () => (await s.sql.query('select count(*)::int n from cases')).rows[0].n
+  const had = await rows()
+  await q.route('**/functions/v1/api', (r) => r.fulfill({ status: 400, json: { error: 'Down' }, headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await add('Defect: Dent on face')
+  await q.getByRole('button', { name: 'Read the rejection' }).click()
+  await q.getByText('could not read it').waitFor()
+  await q.getByRole('button', { name: 'Details are right' }).waitFor()
+  await q.unroute('**/functions/v1/api')
+  assert.equal(await rows(), had + 1, 'saved once')
+  step('a failed read still keeps the rejection')
+
   const PAGES = ['/app', '/app/customers', '/app/rejections', '/app/rejections?view=workflow', '/app/rejections/new', '/app/people', '/app/settings', '/app/profile']
   for (const [w, h] of [[320, 640], [390, 844], [820, 1180]]) {
     await q.setViewportSize({ width: w, height: h })

@@ -21,8 +21,9 @@ export async function readDocument(file: File): Promise<{ text: string; images: 
   if (file.type.startsWith('image/')) return { text: '', images: [await dataUrl(await shrink(file))] }
   if (file.type.startsWith('text/')) return { text: (await file.text()).slice(0, 60000), images: [] }
   if (file.type !== 'application/pdf') throw new Error('Use a PDF, a photo or a text file. For a Word file, copy the text and paste it.')
-  const pdfjs = await import('pdfjs-dist')
-  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  // The legacy build also runs in Safari before 18.4, which has no global Iterator.
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
     .catch(() => { throw new Error('This PDF could not be opened. It may have a password.') })
   let text = ''

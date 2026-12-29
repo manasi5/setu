@@ -108,8 +108,6 @@ export default function Questions({ d, refresh, to }: StepProps) {
 }
 
 function Share({ url, person, workshop }: { url: string; person: Person; workshop: string }) {
-  const digits = (person.phone ?? '').replace(/\D/g, '')
-  const to = digits.length === 10 ? `91${digits}` : digits
   const text = `${MESSAGE[person.language](person.name, workshop)}\n${url}`
   return (
     <div className="grid gap-4">
@@ -119,10 +117,7 @@ function Share({ url, person, workshop }: { url: string; person: Person; worksho
         <p className="text-center text-sm text-muted-foreground">Scan with a phone camera, or send the link</p>
       </div>
       <Input readOnly aria-label="Link" value={url} onFocus={(e) => e.target.select()} />
-      <div className="grid gap-3">
-        <Button nativeButton={false} render={<a href={`https://wa.me/${to}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" />}>Open WhatsApp</Button>
-        <Button variant="outline" onClick={() => navigator.clipboard.writeText(text).then(() => toast.success('Copied'), () => toast.error('Select the link and copy it'))}>Copy message</Button>
-      </div>
+      <Button onClick={() => navigator.clipboard.writeText(text).then(() => toast.success('Copied'), () => toast.error('Select the link and copy it'))}>Copy message</Button>
       <p className="text-sm text-muted-foreground">Works for 7 days. Anyone with the link can answer.</p>
     </div>
   )

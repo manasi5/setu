@@ -34,12 +34,20 @@ export function addDays(iso: string, days: number, working: boolean): string {
 export function extractByRules(text: string): Details {
   const line = (label: string) =>
     new RegExp(`(?:^|\\n)[\\s*•-]*(?:${label})\\s*[:=–-]\\s*(.+)`, 'i').exec(text)?.[1].trim().slice(0, 300) ?? null
+  // A table in a PDF comes out as "Part number SS-2045", with no colon. Two such rows are needed before any is trusted.
+  const rows = text.match(/^[ \t]*(?:(?:part|lot|batch) (?:no|number|code)\.?|(?:qty|quantity)\.? (?:sent|received|supplied|rejected)|(?:inspection|rejection) date)[ \t]+(?=\S*\d)/gim) ?? []
+  const row = (label: string) =>
+    rows.length > 1 ? new RegExp(`^[ \\t]*(?:${label})[ \\t]+([^\\s:].*)`, 'im').exec(text)?.[1].trim().slice(0, 300) ?? null : null
+  // The paragraph under a heading such as "2. Reason for Rejection", up to the next heading, cut at a full sentence.
+  const under = /^[ \t\d.)]*(?:reason for rejection|(?:defect|problem) description|description of (?:the )?(?:defect|problem))[ \t]*\n+([\s\S]+?)(?=\n[ \t]*\d{1,2}[.)][ \t]+\S|\n[ \t]*\n|$(?![\s\S]))/im
+    .exec(text)?.[1].replace(/\s+/g, ' ').trim()
+  const section = under && under.length > 300 ? /^.{1,299}[.!?](?= )/.exec(under)?.[0] ?? under.slice(0, 300) : under || null
   const num = (s: string | null) => {
     const m = s && /\d[\d,]*/.exec(s)
     return m ? Number(m[0].replaceAll(',', '')) : null
   }
   const date = (s: string | null) => (s ? parseDate(s) : null)
-  const rejected = date(line('(?:date of )?(?:rejection|inspection|rejected)(?: date| on)?|date'))
+  const rejected = date(line('(?:date of )?(?:rejection|inspection|rejected)(?: date| on)?|date')) ?? date(row('(?:inspection|rejection) date|date of (?:inspection|rejection)|rejected on'))
   let due = date(line('(?:reply|response|report|8d|capa)[^:\\n]{0,25}(?:due|by|before|date)[^:\\n]{0,10}|due(?: date| by)?|deadline'))
   if (!due) due = date(/(?:reply|respond|submit|send)[^.\n]{0,80}?\b(?:by|before)\s+([^.\n]{6,20})/i.exec(text)?.[1] ?? null)
   if (!due && rejected) {
@@ -47,12 +55,12 @@ export function extractByRules(text: string): Details {
     if (w) due = addDays(rejected, w[3][0].toLowerCase() === 'h' ? Math.ceil(+w[1] / 24) : +w[1], !!w[2])
   }
   return {
-    part_name: line('part(?: name| description)?|component|item(?: name)?'),
-    part_number: line('part (?:no|number|code)\\.?|drawing (?:no|number)\\.?|item code'),
-    lot_number: line('(?:lot|batch|heat)(?: no| number| code)?\\.?'),
-    defect: line('defect(?: description| observed)?|problem(?: description)?|non-?conformance|reason(?: for rejection)?|observation'),
-    qty_sent: num(line('(?:qty|quantity)\\.? (?:sent|received|supplied)|(?:lot|batch) (?:size|qty|quantity)')),
-    qty_rejected: num(line('(?:qty|quantity)\\.? (?:rejected|ng|not ok)|rejected (?:qty|quantity)')),
+    part_name: line('part(?: name| description)?|component|item(?: name)?|product(?: name)?') ?? row('part (?:name|description)|item name|product(?: name)?'),
+    part_number: line('part (?:no|number|code)\\.?|drawing (?:no|number)\\.?|item code') ?? row('(?:part|drawing) (?:no|number|code)\\.?'),
+    lot_number: line('(?:lot|batch|heat)(?: no| number| code)?\\.?') ?? row('(?:lot|batch|heat) (?:no|number|code)\\.?'),
+    defect: line('defect(?: description| observed)?|problem(?: description)?|non-?conformance|reason(?: for rejection)?|observation') ?? section,
+    qty_sent: num(line('(?:qty|quantity)\\.? (?:sent|received|supplied)|(?:lot|batch) (?:size|qty|quantity)') ?? row('(?:qty|quantity)\\.? (?:sent|received|supplied)|(?:lot|batch) size')),
+    qty_rejected: num(line('(?:qty|quantity)\\.? (?:rejected|ng|not ok)|rejected (?:qty|quantity)') ?? row('(?:qty|quantity)\\.? rejected|rejected (?:qty|quantity)')),
     rejected_on: rejected,
     reply_due: due,
   }
@@ -64,7 +72,9 @@ export function checkExtraction(raw: Record<string, unknown>, source: string): {
   const unclear: Field[] = []
   const hay = squash(source)
   for (const f of FIELDS) {
-    const item = (raw[f] ?? {}) as { value?: unknown; quote?: unknown }
+    // Some models send the bare value. It is then its own quote, so it must still be found in the document.
+    const got = raw[f] ?? {}
+    const item = (typeof got === 'object' ? got : { value: got, quote: got }) as { value?: unknown; quote?: unknown }
     let value: string | number | null = null
     if (f.startsWith('qty_')) {
       const n = Number(String(item.value ?? '').replaceAll(',', ''))
@@ -76,6 +86,15 @@ export function checkExtraction(raw: Record<string, unknown>, source: string): {
     if (value === null || quote.length < 2 || !hay.includes(quote)) unclear.push(f)
   }
   return { details, unclear }
+}
+
+/** Fills what is still empty from the notice itself, so what a person typed is never lost. These fields stay marked to check. */
+export function fillFromText(details: Details, text: string): Details {
+  const plain = extractByRules(text)
+  const full = Object.fromEntries(FIELDS.map((f) => [f, details[f] ?? plain[f] ?? null])) as Details
+  // A note of a line or two usually is the description of the defect.
+  if (!full.defect && text.trim() && text.trim().length <= 300) full.defect = text.trim()
+  return full
 }
 
 export type Topic = 'tool' | 'check' | 'setting' | 'shift' | 'containment' | 'other'

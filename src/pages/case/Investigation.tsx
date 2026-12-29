@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui'
 import { Button } from '@/components/ui/button'
 import { date } from '@/lib/format'
-import { fileUrl, useAction } from '@/lib/hooks'
+import { openFile, useAction } from '@/lib/hooks'
 import { found, gaps, likely, type Measure, measured, next, type Reason, TOPICS } from '@/lib/investigate'
 import type { Evidence } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -44,7 +44,7 @@ export default function Investigation({ d, to }: StepProps) {
         <ul className="divide-y rounded-lg border bg-card">
           {(file || c.source_text) && (
             <Line label="Customer’s notice" note={file ? file.name : 'Pasted text'}
-              right={<Button size="sm" variant="ghost" className="-mt-1.5 max-sm:-ml-3 sm:-mr-3" onClick={() => (file ? go('open', async () => { window.open(await fileUrl(file.path), '_blank', 'noopener') }) : to('details'))}>{file ? 'Open file' : 'See details'}</Button>}>
+              right={<Button size="sm" variant="ghost" className="-mt-1.5 max-sm:-ml-3 sm:-mr-3" onClick={() => (file ? go('open', () => openFile(file.path)) : to('details'))}>{file ? 'Open file' : 'See details'}</Button>}>
               {c.rejected_on ? `Rejected at the customer’s inspection on ${date(c.rejected_on)}` : 'Rejected by the customer'}
             </Line>
           )}

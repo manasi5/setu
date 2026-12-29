@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { fileUrl, useAction } from '@/lib/hooks'
+import { openFile, useAction } from '@/lib/hooks'
 import { api, db, must } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import type { StepProps } from './Case'
@@ -26,21 +26,29 @@ export default function Details({ d, refresh, to, onDelete }: StepProps & { onDe
   const first = d.c.status === 'details', locked = d.c.status === 'approved'
   const unclear = d.c.unclear_fields.filter((f) => !checked.has(f))
 
+  const nothing = first && d.c.extracted_by && FIELDS.every(([k]) => d.c[k] == null)
+
+  const store = async (more = {}) => {
+    const values = Object.fromEntries(FIELDS.map(([k]) => [k, v[k].trim() === '' ? null : k.startsWith('qty') ? Number(v[k]) : v[k].trim()]))
+    must(await db.from('cases').update({ ...values, ...more }).eq('id', d.c.id))
+  }
+  /** Keeps half-filled details for later. The defect is needed only to go on to the questions. */
+  const keep = () => go('keep', async () => { await store({ unclear_fields: unclear }); await refresh(); toast.success('Saved') })
   const save = (e: FormEvent) => {
     e.preventDefault()
     go('save', async () => {
-      const values = Object.fromEntries(FIELDS.map(([k]) => [k, v[k].trim() === '' ? null : k.startsWith('qty') ? Number(v[k]) : v[k].trim()]))
-      must(await db.from('cases').update(values).eq('id', d.c.id))
+      await store()
       if (first) await api('plan', { case_id: d.c.id })
       await refresh()
       if (first) to('questions')
       else toast.success('Saved')
     })
   }
-  const open = (path: string) => go('open', async () => { window.open(await fileUrl(path), '_blank', 'noopener') })
+  const open = (path: string) => go('open', () => openFile(path))
 
   return (
     <form onSubmit={save}>
+      {nothing && <p className="mb-6">Setu found no details in this notice. Fill in what you know.</p>}
       <fieldset disabled={locked} className="grid gap-x-6 gap-y-5 sm:grid-cols-6">
         {FIELDS.map(([k, label]) => {
           const warn = first && unclear.includes(k)
@@ -63,14 +71,15 @@ export default function Details({ d, refresh, to, onDelete }: StepProps & { onDe
       </fieldset>
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {!locked && <Act type="submit" busy={busy === 'save'}>{first ? 'Details are right' : 'Save'}</Act>}
+        {first && <Act type="button" variant="outline" busy={busy === 'keep'} onClick={keep}>Save</Act>}
         {d.files.map((f) => <Button key={f.id} type="button" variant="outline" onClick={() => open(f.path)}>Open the file</Button>)}
-        {!d.files.length && d.c.source_text && <Button type="button" variant="outline" onClick={() => setNotice(true)}>Read the notice</Button>}
+        {(d.files.length > 0 || d.c.source_text) && <Button type="button" variant="outline" onClick={() => setNotice(true)}>Read the notice</Button>}
         <Button type="button" variant="ghost" className="text-destructive hover:text-destructive sm:ml-auto" onClick={() => setRemoving(true)}><Trash2 aria-hidden />Delete rejection</Button>
       </div>
       <Dialog open={notice} onOpenChange={setNotice}>
         <DialogContent className="max-h-[80dvh] overflow-y-auto sm:max-w-xl">
           <DialogTitle className="text-lg font-semibold">Customer’s notice</DialogTitle>
-          <p className="whitespace-pre-wrap">{d.c.source_text}</p>
+          <p className="whitespace-pre-wrap">{d.c.source_text || 'Setu could not find any text in this file. Use “Open the file” to see it.'}</p>
         </DialogContent>
       </Dialog>
       <Dialog open={removing} onOpenChange={setRemoving}>

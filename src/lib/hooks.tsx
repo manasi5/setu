@@ -83,3 +83,14 @@ export function useAction() {
 
 export const fileUrl = async (path: string) =>
   must(await db.storage.from('case-files').createSignedUrl(path, 600)).signedUrl
+
+/** Opens a file in a new tab. The tab opens first, during the click, because Safari blocks one that opens after a wait. */
+export async function openFile(path: string) {
+  const tab = window.open('', '_blank')
+  try {
+    const url = await fileUrl(path)
+    if (!tab) return location.assign(url)
+    tab.opener = null
+    tab.location.replace(url)
+  } catch (e) { tab?.close(); throw e }
+}
