@@ -18,6 +18,7 @@ export async function extractDetails(ai: AiContext, text: string, images: Media[
     task: images.length ? 'extract_image' : 'extract',
     system: GROUND,
     prompt: `Read this rejection notice and fill in the fields. Use null when the document does not state a value.
+defect is only the words that say what is wrong with the parts, never the whole message. Use null if the message does not say.
 Dates are day/month/year in India; return them as YYYY-MM-DD. qty_ fields are whole numbers.
 reply_due is the date the customer wants an answer. If they give a period, count it from rejected_on.
 Format: ${shape}
@@ -37,8 +38,7 @@ ${text || '(see the attached picture)'}
     return { details: fillFromText(details, text), unclear: text ? unclear : [...FIELDS], source, by: found.by }
   }
   const details = fillFromText({}, text)
-  const guessed = details.defect === text.trim() // the whole note, not a line labelled "Defect"
-  return { details, unclear: FIELDS.filter((f) => details[f] == null || (guessed && f === 'defect')) as Field[], source: text, by: 'rules' }
+  return { details, unclear: FIELDS.filter((f) => details[f] == null) as Field[], source: text, by: 'rules' }
 }
 
 export async function planQuestions(ai: AiContext, details: Details, source: string): Promise<{ questions: Q[]; by: string }> {

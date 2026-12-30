@@ -1,7 +1,7 @@
 import { Camera, Check, FileText, Keyboard, Menu, Mic, X } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Logo } from '@/components/ui'
+import { Alert, Logo, ThemeToggle } from '@/components/ui'
 import { buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/lib/hooks'
 import { COMPARE, estimate, PLANS, rupees } from '@/lib/plans'
@@ -55,6 +55,7 @@ export default function Landing() {
             {LINKS.map(([to, label]) => <a key={to} href={to} className="py-2 transition-colors hover:text-foreground">{label}</a>)}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <Link to={session ? '/app' : '/login'} className={buttonVariants({ variant: 'outline' })}>{session ? 'Open Setu' : 'Sign in'}</Link>
             {!session && <Link to="/signup" className={buttonVariants({ variant: 'outline', className: 'max-md:hidden' })}>Create account</Link>}
             <button type="button" aria-expanded={menu} aria-controls="menu" aria-label="Menu" onClick={() => setMenu(!menu)} className="-mr-2 grid size-11 place-items-center rounded-lg hover:bg-muted md:hidden">{menu ? <X className="size-5" /> : <Menu className="size-5" />}</button>

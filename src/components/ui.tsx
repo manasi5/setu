@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Eye, EyeOff, Moon, Sun } from 'lucide-react'
 import { type ComponentProps, type ReactNode, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { setTheme, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 export const Logo = ({ to = '/' }: { to?: string }) => (
@@ -22,6 +23,19 @@ export const Avatar = ({ name, photo, className }: { name: string; photo: string
     </span>
   )
 
+/** Switches between dark and light. The label names the mode it switches to; without `text` only the icon shows. */
+export function ThemeToggle({ text, className }: { text?: boolean; className?: string }) {
+  const to = useTheme() === 'dark' ? 'light' : 'dark'
+  const Icon = to === 'light' ? Sun : Moon
+  const label = to === 'light' ? 'Light mode' : 'Dark mode'
+  return (
+    <button type="button" aria-label={label} title={text ? undefined : label} onClick={() => setTheme(to)}
+      className={cn('flex min-h-11 items-center rounded-lg text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50', text ? 'gap-3 px-3' : 'w-11 justify-center', className)}>
+      <Icon className={text ? 'size-4.5' : 'size-5'} aria-hidden />{text && label}
+    </button>
+  )
+}
+
 /** Goes to the page above this one, and says which page that is. */
 export const Back = ({ to, children }: { to: string; children: ReactNode }) => (
   <Link to={to} className="-ml-2 mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"><ArrowLeft className="size-5" aria-hidden />{children}</Link>
@@ -31,7 +45,10 @@ export const Back = ({ to, children }: { to: string; children: ReactNode }) => (
 export const Scene = ({ back = '/', title, note, children }: { back?: string; title: string; note?: string; children: ReactNode }) => (
   <div className="relative isolate flex min-h-dvh flex-col px-4 py-6 sm:px-8 lg:px-[6vw]">
     <img src="/photos/factory.jpg" alt="" className="fixed inset-0 -z-10 size-full object-cover object-[35%_50%]" />
-    <span className="self-start rounded-lg bg-sidebar/85 px-3 py-2"><Logo /></span>
+    <div className="flex items-center justify-between">
+      <span className="rounded-lg bg-sidebar/85 px-3 py-2"><Logo /></span>
+      <ThemeToggle className="bg-sidebar/85" />
+    </div>
     <main className="my-auto w-full max-w-md rounded-2xl border bg-background p-6 max-lg:mx-auto max-lg:mt-8 sm:p-8 lg:ml-auto">
       <Back to={back}>Back</Back>
       <h1 className="text-3xl font-semibold">{title}</h1>

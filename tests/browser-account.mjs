@@ -1,5 +1,6 @@
 // Landing, prices, sign-in and profile in Chrome, at computer, tablet and phone widths. Google is a local stand-in.
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 import { boot } from './helpers.mjs'
@@ -9,8 +10,9 @@ const s = await boot(56500, 'account', {}, { oauth: true })
 process.env.VITE_SUPABASE_URL = s.url
 process.env.VITE_SUPABASE_ANON_KEY = s.anonKey
 const { createServer } = await import('vite')
+const headers = Object.fromEntries(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key, h.value]))
 // Its own cache, so it can run beside the other browser test.
-const vite = await createServer({ root: path.resolve(import.meta.dirname, '..'), cacheDir: '.local/vite-account', server: { port: 56510 }, logLevel: 'error' })
+const vite = await createServer({ root: path.resolve(import.meta.dirname, '..'), cacheDir: '.local/vite-account', server: { port: 56510, headers }, logLevel: 'error' })
 await vite.listen()
 const base = 'http://localhost:56510'
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -184,9 +186,10 @@ try {
   await add('10 pieces came back, hole is too big')
   await q.getByRole('button', { name: 'Read the rejection' }).click()
   await q.getByRole('button', { name: 'Details are right' }).waitFor()
-  assert.equal(await q.getByLabel('Defect').inputValue(), '10 pieces came back, hole is too big', 'a short note is not lost')
+  assert.equal(await q.getByLabel('Defect').inputValue(), '', 'the email is not put into Defect')
+  await q.getByRole('region', { name: 'Customer’s message' }).getByText('10 pieces came back, hole is too big').waitFor()
   await shot(q, 'a-short-note')
-  step('a short note is read')
+  step('a short note is kept as the message, not as the defect')
 
   await add()
   await shot(q, 'a-save')
@@ -273,6 +276,37 @@ try {
     await m.context().close()
   }
   step('landing and sign-in at phone and tablet widths, with the menu')
+
+  // The phone view on a computer. The server above sends the live site's own framing rule.
+  const f = await open(1280, 860)
+  await f.goto(`${base}/mobile`)
+  const inside = f.frameLocator('iframe')
+  await inside.getByRole('heading', { name: 'Sign in' }).waitFor()
+  for (const [width, height] of [[640, 800], [1280, 700], [1280, 860]]) {
+    await f.setViewportSize({ width, height })
+    const box = await f.locator('iframe').boundingBox(), link = await f.getByRole('link', { name: 'Full screen' }).boundingBox()
+    assert.ok(box.y >= 0 && box.y + box.height <= height, `the whole phone is on the screen at ${width} x ${height}`)
+    assert.ok(link.x + link.width <= box.x, `the button is beside the phone at ${width} x ${height}`)
+  }
+  await shot(f, 'phone-signin', false)
+  await inside.getByRole('button', { name: 'Continue with Google' }).click()
+  await f.getByRole('heading', { name: 'Command Centre' }).waitFor() // the whole window went to Google and came back
+  await f.getByRole('link', { name: 'Phone view' }).click()
+  await inside.getByRole('heading', { name: 'Command Centre' }).waitFor()
+  assert.ok(await inside.getByRole('navigation', { name: 'Main' }).last().isVisible(), 'the bottom bar shows')
+  assert.equal(await inside.getByRole('link', { name: 'Phone view' }).isVisible(), false, 'no phone view inside the phone view')
+  await inside.getByRole('button', { name: 'Light mode' }).filter({ visible: true }).click()
+  await f.waitForFunction(() => document.documentElement.className === 'light')
+  await inside.getByRole('link', { name: 'Add rejection' }).first().click()
+  await inside.getByRole('heading', { name: 'Add rejection' }).waitFor()
+  await shot(f, 'phone-add', false)
+  await f.getByRole('link', { name: 'Full screen' }).click()
+  await f.getByRole('heading', { name: 'Command Centre' }).waitFor()
+  await f.setViewportSize({ width: 390, height: 844 })
+  await f.goto(`${base}/mobile`)
+  await f.getByRole('heading', { name: 'Command Centre' }).waitFor()
+  assert.equal(await f.locator('iframe').count(), 0, 'on a phone the app itself opens')
+  step('phone view on a computer, Google sign-in from it, and the app itself on a phone')
   assert.deepEqual(problems, [])
   step('no errors in the browser console')
 } catch (e) {

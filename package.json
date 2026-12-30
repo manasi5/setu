@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test --test-concurrency=3 'tests/*.test.mjs'",
-    "test:browser": "node tests/browser.mjs && node tests/browser-account.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/browser-account.mjs && node tests/browser-theme.mjs",
     "local": "node local/stack.mjs"
   },
   "dependencies": {

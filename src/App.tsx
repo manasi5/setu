@@ -1,10 +1,11 @@
-import { Building2, FileX2, LayoutList, Settings as Gear, UsersRound } from 'lucide-react'
+import { Building2, FileX2, LayoutList, Settings as Gear, Smartphone, UsersRound } from 'lucide-react'
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import { Avatar, Loading, Logo } from '@/components/ui'
+import { Avatar, Loading, Logo, ThemeToggle } from '@/components/ui'
 import { AuthProvider, useAuth } from '@/lib/hooks'
 import { configured } from '@/lib/supabase'
+import { useTheme } from '@/lib/theme'
 import { startAnalytics } from '@/lib/track'
 import { cn } from '@/lib/utils'
 import Landing from '@/pages/Landing'
@@ -20,6 +21,7 @@ const CasePage = lazy(() => import('@/pages/case/Case'))
 const People = lazy(() => import('@/pages/People'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Settings = lazy(() => import('@/pages/Settings'))
+const Mobile = lazy(() => import('@/pages/Mobile'))
 const Operator = lazy(() => import('@/pages/Operator'))
 
 // The last word is the short label for the phone's bottom bar.
@@ -47,9 +49,13 @@ function Shell() {
               </NavLink>
             ))}
           </nav>
+          <div className="flex items-center gap-1 md:mt-auto md:flex-col md:items-stretch">
+          <ThemeToggle className="md:hidden" />
+          <Link to="/mobile" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:hidden"><Smartphone className="size-4.5" aria-hidden />Phone view</Link>
+          <ThemeToggle text className="max-md:hidden" />
           {org && (
             <NavLink to="/app/profile" aria-label="Your profile" className={({ isActive }) => cn(
-              'flex min-h-11 items-center gap-3 rounded-lg transition-colors hover:bg-muted md:mt-auto md:px-3 md:py-2', isActive && 'md:bg-secondary')}>
+              'flex min-h-11 items-center gap-3 rounded-lg transition-colors hover:bg-muted md:px-3 md:py-2', isActive && 'md:bg-secondary')}>
               <Avatar name={name} photo={profile?.photo ?? null} />
               <span className="min-w-0 max-md:hidden">
                 <span className="block truncate text-sm font-medium">{name}</span>
@@ -57,6 +63,7 @@ function Shell() {
               </span>
             </NavLink>
           )}
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 md:py-10">
@@ -76,6 +83,7 @@ function Shell() {
 
 export default function App() {
   useEffect(startAnalytics, [])
+  const theme = useTheme()
   if (!configured) {
     return <p className="p-8">Setu is not connected to its database yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</p>
   }
@@ -90,6 +98,7 @@ export default function App() {
             <Route path="/forgot" element={<Auth key="forgot" mode="forgot" />} />
             <Route path="/reset" element={<Auth key="reset" mode="reset" />} />
             <Route path="/welcome" element={<Welcome />} />
+            <Route path="/mobile" element={<Mobile />} />
             <Route path="/o/:link" element={<Operator />} />
             <Route path="/app" element={<Shell />}>
               <Route index element={<CommandCentre />} />
@@ -106,7 +115,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
-      <Toaster position="top-center" toastOptions={{ style: { fontFamily: 'inherit', fontSize: '1rem' } }} />
+      <Toaster theme={theme} position="top-center" toastOptions={{ style: { fontFamily: 'inherit', fontSize: '1rem' } }} />
     </AuthProvider>
   )
 }

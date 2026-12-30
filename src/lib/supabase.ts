@@ -35,8 +35,9 @@ export async function signInWith(provider: Provider) {
   const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } }).catch(() => null)
   if (!res?.ok) throw new Error('No internet connection. Check it and try again.')
   if (!(await res.json()).external?.[provider]) throw new Error('Google sign-in is not switched on yet. Use your email for now.')
-  const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/login` } })
+  const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/login`, skipBrowserRedirect: true } })
   if (error) throw new Error(error.message)
+  window.top!.location.assign(data.url!) // Google does not open inside the phone view's frame, so the whole window goes
 }
 
 /** Unwraps a Supabase result or throws. */

@@ -68,15 +68,19 @@
     --radius: 0.5rem;
 }
 
-/* The operator's phone page: light, to stay readable on a bright shop floor. */
+/* The light theme. The operator's phone page always uses it, to stay readable on a bright shop floor. */
 .light {
     color-scheme: light;
     --background: #f5f8f9;
+    --sidebar: #ffffff;
     --foreground: #14202a;
     --card: #ffffff;
     --card-foreground: #14202a;
+    --popover: #ffffff;
+    --popover-foreground: #14202a;
     --primary: #0b6a78;
     --primary-soft: #0b6a78;
+    --signal: #0c7685;
     --secondary: #e1e9ec;
     --secondary-foreground: #14202a;
     --muted: #ebf1f3;
@@ -84,6 +88,8 @@
     --accent: #ebf1f3;
     --accent-foreground: #14202a;
     --destructive: #b3361f;
+    --warn: #865000;
+    --warn-soft: #fcecd2;
     --border: #d5dfe3;
     --input: #7d919c;
     --ring: #0b6a78;

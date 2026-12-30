@@ -15,6 +15,7 @@
       /app/people          Operators
       /app/settings        Workshop, AI, plan
       /app/profile         Photo, name, email, password
+    /mobile                The same app in a phone-sized frame, for a computer
     /o/:link               Operator, no login
 
 ## Flows
@@ -68,6 +69,6 @@ The diagram above the stages (`src/components/Network.tsx`) is drawn like a neur
 
 The colours come from the factory-floor reference image (29 December 2026): night blue, steel and one teal. That image is the hero and the sign-in picture (`public/photos/factory*.jpg`). Its panel named another company, so that panel is blurred in the file. Sign-in uses it full screen, with the form in a solid panel. Who owns the image is not known. `operator.jpg` is CC BY-SA 4.0 and credited in the landing footer.
 
-The owner's screens are dark, with a sidebar from 768 px up. Below that, a top bar holds the person's photo and a bottom bar holds the five main pages. The operator's phone page is light (`.light` in `src/index.css`), to stay readable on a bright shop floor.
+The owner's screens open dark. A button in the sidebar (top bar on a phone) switches them to light, and the choice is kept in that browser (`src/lib/theme.ts`). They have a sidebar from 768 px up. Below that, a top bar holds the person's photo and a bottom bar holds the five main pages. The operator's phone page is always light (`.light` in `src/index.css`), to stay readable on a bright shop floor.
 
 One typeface, Anek, which covers Latin and Devanagari in the same style. Buttons are 40 px in the office screens and 64 px or more for operators. Related things sit 12 px apart, sections 32 to 40 px.

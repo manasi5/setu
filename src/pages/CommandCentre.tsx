@@ -50,7 +50,7 @@ function Group({ title, items, none }: { title: string; items: Item[]; none?: st
         <ul className="divide-y border-y">
           {items.map((i) => (
             <li key={i.key}>
-              <Link to={i.to} className="group grid items-center gap-x-6 gap-y-1 rounded-md py-4 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted sm:px-3 md:grid-cols-[minmax(0,1fr)_14rem_8.5rem]">
+              <Link to={i.to} className="group grid items-center gap-x-6 gap-y-1 rounded-md py-4 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted sm:px-3 lg:grid-cols-[minmax(0,1fr)_14rem_8.5rem]">
                 <span className="min-w-0">
                   <span className="block font-medium">{i.customer}</span>
                   <span className="line-clamp-2 text-sm text-muted-foreground">{i.what}</span>
@@ -58,7 +58,7 @@ function Group({ title, items, none }: { title: string; items: Item[]; none?: st
                 <span className="flex items-center gap-2 text-primary-soft">
                   {i.next}<ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </span>
-                <span className="text-sm text-muted-foreground md:justify-self-end">{i.late ? <Alert>{i.when}</Alert> : i.when}</span>
+                <span className="text-sm text-muted-foreground lg:justify-self-end">{i.late ? <Alert>{i.when}</Alert> : i.when}</span>
               </Link>
             </li>
           ))}
@@ -68,7 +68,7 @@ function Group({ title, items, none }: { title: string; items: Item[]; none?: st
   )
 }
 
-/** The next seven days, with each reply and promise on the day it is due. Phones use the list below instead. */
+/** The next seven days, with each reply and promise on the day it is due. Phones and tablets use the list below instead. */
 function Week({ items }: { items: Item[] }) {
   const late = items.filter((i) => i.on && daysLeft(i.on) < 0)
   const days = Array.from({ length: 7 }, (_, n) => {
@@ -81,7 +81,7 @@ function Week({ items }: { items: Item[] }) {
     <Link to={i.to} title={`${i.customer}: ${i.what}`} className={cn('block truncate rounded-md px-2 py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', warn ? 'bg-warn-soft text-warn' : 'bg-secondary hover:bg-accent')}>{i.tag}</Link>
   )
   return (
-    <section className="max-md:hidden" aria-label="Due this week">
+    <section className="max-lg:hidden" aria-label="Due this week">
       <div className="grid grid-cols-8 divide-x overflow-hidden rounded-lg border bg-card">
         <div className="grid min-h-32 content-start gap-1.5 p-3">
           <p className="mb-1 text-sm text-muted-foreground">Late</p>

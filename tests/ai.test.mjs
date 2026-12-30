@@ -43,7 +43,7 @@ test('a real case never goes to a provider that may learn from it, until the own
   assert.match((await a.call('extract', { case_id: real })).by, /^gemini/)
 })
 
-test('a short note is never lost: what the AI leaves empty is filled from the note, and marked to check', async () => {
+test('an email is kept as the message, never as the defect, and labelled lines still fill what the AI leaves empty', async () => {
   const { customer_id } = (await a.db.from('cases').select('customer_id').eq('id', real).single()).data
   const read = async (source_text, json) => {
     const c = (await a.db.from('cases').insert({ org_id: a.org, customer_id, source_text }).select('id').single()).data.id
@@ -52,8 +52,14 @@ test('a short note is never lost: what the AI leaves empty is filled from the no
     return { ...r, ...(await a.db.from('cases').select('*').eq('id', c).single()).data }
   }
   const note = await read('10 pieces came back, hole is too big', {})
-  assert.equal(note.defect, '10 pieces came back, hole is too big')
+  assert.equal(note.defect, null, 'the email is not the defect')
+  assert.equal(note.source_text, '10 pieces came back, hole is too big', 'the email is kept')
+  assert.equal(note.status, 'details', 'it waits at Complaint received')
   assert.ok(note.unclear.includes('defect'))
+  const mail = 'Dear Sir,\nWe are returning lot L-9.\nPlease reply soon.\nRegards, Nita'
+  const copied = await read(mail, { defect: { value: mail, quote: mail } })
+  assert.equal(copied.defect, null, 'an AI that copies the whole email is not believed either')
+  assert.ok(copied.unclear.includes('defect'))
   const labelled = await read('Part name: Gear\nDefect: Burr on tooth', {})
   assert.deepEqual([labelled.part_name, labelled.defect], ['Gear', 'Burr on tooth'])
   const flat = await read('5 gears rejected for burr on tooth', { part_name: 'gears', defect: 'burr on tooth', qty_rejected: 5, lot_number: 'L-9' })

@@ -7,7 +7,19 @@
     <title>Setu | Answer customer rejections with facts</title>
     <meta name="description" content="Setu collects what happened on the machine from your operator and helps you reply to a customer who rejected a lot." />
     <meta name="theme-color" content="#091016" />
+    <script>
+      // Before the first paint, so a saved light theme never flashes dark. The rest is in src/lib/theme.ts.
+      try {
+        if (localStorage.getItem('setu-theme') === 'light') {
+          document.documentElement.className = 'light'
+          document.querySelector('meta[name="theme-color"]').content = '#ffffff'
+        }
+      } catch {}
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Setu" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
   </head>
   <body>

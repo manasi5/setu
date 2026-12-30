@@ -70,10 +70,10 @@ export default function Case() {
           {d.c.status !== 'approved' && (when.late ? <Alert>{when.text}</Alert> : <span className="text-muted-foreground">{when.text}</span>)}
         </div>
       </div>
-      <nav className="mb-8 flex gap-6 overflow-x-auto border-b" aria-label="Steps">
+      <nav className="mb-8 flex gap-6 overflow-x-auto border-b max-sm:justify-between max-sm:gap-3 max-sm:text-sm" aria-label="Steps">
         {(Object.keys(STEPS) as Step[]).map((s) => (
           <button key={s} disabled={!allowed[s]} aria-current={s === step ? 'step' : undefined} onClick={() => to(s)}
-            className={cn('-mb-px border-b-2 border-transparent py-2.5 text-muted-foreground transition-colors enabled:hover:text-foreground disabled:opacity-50', s === step && 'border-primary font-semibold text-foreground')}>
+            className={cn('-mb-px border-b-2 border-transparent py-2.5 max-sm:min-h-11 text-muted-foreground transition-colors enabled:hover:text-foreground disabled:opacity-50', s === step && 'border-primary font-semibold text-foreground')}>
             {STEPS[s]}
           </button>
         ))}

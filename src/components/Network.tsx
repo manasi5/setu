@@ -48,10 +48,10 @@ export function Network({ accounts }: { accounts: Account[] }) {
 
   return (
     <section aria-label="Workflow diagram" className="mb-12">
-      <div className="overflow-x-auto rounded-xl border bg-card" tabIndex={0} role="group" aria-label="Diagram, scrolls sideways on a small screen">
-        <div className="min-w-[46rem] px-2 pt-5 pb-3">
-          <div className="relative h-7 text-sm text-muted-foreground" aria-hidden>
-            {LAYERS.map((l, i) => <span key={l} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${X[i]}%` }}>{l}</span>)}
+      <div className="overflow-x-auto rounded-xl border bg-card" tabIndex={0} role="group" aria-label="Diagram">
+        <div className="px-2 pt-5 pb-3">
+          <div className="relative h-7 text-sm text-muted-foreground max-sm:h-10 max-sm:text-xs" aria-hidden>
+            {LAYERS.map((l, i) => <span key={l} className="absolute -translate-x-1/2 text-center max-sm:w-[21%] sm:whitespace-nowrap" style={{ left: `${X[i]}%` }}>{l}</span>)}
           </div>
           <div className="relative" style={{ height }}>
             <svg className="absolute inset-0 size-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" fill="none" aria-hidden>
@@ -65,13 +65,13 @@ export function Network({ accounts }: { accounts: Account[] }) {
             <ul>
               {nodes.map((n) => {
                 const dim = active ? !on.has(n.id) && n.id !== active : !used.has(n.id)
-                const look = cn('group absolute flex w-40 -translate-x-1/2 -translate-y-5 flex-col items-center text-center outline-none')
+                const look = cn('group absolute flex w-40 max-xl:w-[21%] -translate-x-1/2 -translate-y-5 flex-col items-center text-center outline-none')
                 const body = (
                   <>
                     <span className={cn('grid size-10 place-items-center rounded-full border-2 bg-card font-medium transition-colors group-hover:bg-muted group-focus-visible:ring-3 group-focus-visible:ring-ring/50',
                       dim ? 'border-border text-muted-foreground' : n.late ? 'border-warn text-warn' : used.has(n.id) ? 'border-signal text-signal' : 'border-border text-muted-foreground', on.has(n.id) && 'bg-muted')}>{n.inside}</span>
-                    <span className={cn('mt-1 line-clamp-2 max-w-full rounded bg-card/85 px-1 text-sm leading-tight transition-colors', dim && 'text-muted-foreground')}>{n.label}</span>
-                    {n.note && <span className={cn('rounded bg-card/85 px-1 text-xs leading-tight', n.late && !dim ? 'text-warn' : 'text-muted-foreground')}>{n.note}</span>}
+                    <span className={cn('mt-1 line-clamp-2 max-w-full rounded bg-card/85 px-1 text-sm leading-tight break-words max-sm:px-0 max-sm:text-xs transition-colors', dim && 'text-muted-foreground')}>{n.label}</span>
+                    {n.note && <span className={cn('rounded bg-card/85 px-1 text-xs leading-tight max-sm:hidden', n.late && !dim ? 'text-warn' : 'text-muted-foreground')}>{n.note}</span>}
                   </>
                 )
                 const watch = { onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && setOver(n.id), onPointerLeave: () => setOver(null), onFocus: () => setOver(n.id), onBlur: () => setOver(null) }

@@ -1,5 +1,5 @@
 import { Building2, FileText, Plus } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Act, Field, Loading, Page, Pick } from '@/components/ui'
@@ -24,6 +24,7 @@ export default function NewRejection() {
   const [file, setFile] = useState<File | null>(null)
   const [text, setText] = useState('')
   const [over, setOver] = useState(false)
+  const made = useRef<{ id: string; for: string }>(undefined)
   const { data, error, refresh } = useData(async () => must(await db.from('customers').select('id, name').eq('is_sample', false).order('name')), [])
   if (!data) return <Loading error={error} retry={refresh} />
   const kind = picked ?? (data.length ? 'existing' : 'new')
@@ -44,7 +45,11 @@ export default function NewRejection() {
         setCustomer(customer_id); setPicked('existing') // if a later step fails, trying again must not add them twice
         await refresh()
       }
-      const c = must(await db.from('cases').insert({ org_id: org.id, customer_id, source_text: doc.text || null }).select('id').single())
+      // If the upload below failed last time, the rejection is already there: use it again, or replace it if the form has changed.
+      const same = `${customer_id}\n${doc.text}`
+      if (made.current && made.current.for !== same) { await api('delete_case', { case_id: made.current.id }); made.current = undefined }
+      made.current ??= { id: must(await db.from('cases').insert({ org_id: org.id, customer_id, source_text: doc.text || null }).select('id').single()).id, for: same }
+      const c = made.current
       if (file) {
         const path = `${org.id}/${c.id}/${crypto.randomUUID()}.${file.name.split('.').pop()?.replace(/\W/g, '') || 'file'}`
         must(await db.storage.from('case-files').upload(path, file, { contentType: file.type }))

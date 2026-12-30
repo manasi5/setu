@@ -7,6 +7,9 @@ export type Field = (typeof FIELDS)[number]
 export type Details = Partial<Record<Field, string | number | null>>
 
 const squash = (s: string) => s.toLowerCase().replace(/[\s,]+/g, ' ').trim()
+/** True when a "defect" is really the customer's whole message, or its first 300 characters. */
+const isWholeMessage = (value: string, message: string) =>
+  message.startsWith(squash(value)) && squash(value).length >= Math.min(message.length, 280) * 0.9
 
 export function parseDate(s: string): string | null {
   const iso = /\b(20\d\d)-(\d\d)-(\d\d)\b/.exec(s)
@@ -81,6 +84,7 @@ export function checkExtraction(raw: Record<string, unknown>, source: string): {
       if (item.value !== null && item.value !== '' && Number.isInteger(n) && n >= 0) value = n
     } else if (f === 'rejected_on' || f === 'reply_due') value = parseDate(String(item.value ?? ''))
     else if (typeof item.value === 'string' && item.value.trim()) value = item.value.trim().slice(0, 300)
+    if (f === 'defect' && typeof value === 'string' && isWholeMessage(value, hay)) value = null
     details[f] = value
     const quote = squash(String(item.quote ?? ''))
     if (value === null || quote.length < 2 || !hay.includes(quote)) unclear.push(f)
@@ -88,13 +92,10 @@ export function checkExtraction(raw: Record<string, unknown>, source: string): {
   return { details, unclear }
 }
 
-/** Fills what is still empty from the notice itself, so what a person typed is never lost. These fields stay marked to check. */
+/** Fills what is still empty from the notice's own labelled lines. An email that names no defect leaves it empty for a person to fill in. */
 export function fillFromText(details: Details, text: string): Details {
   const plain = extractByRules(text)
-  const full = Object.fromEntries(FIELDS.map((f) => [f, details[f] ?? plain[f] ?? null])) as Details
-  // A note of a line or two usually is the description of the defect.
-  if (!full.defect && text.trim() && text.trim().length <= 300) full.defect = text.trim()
-  return full
+  return Object.fromEntries(FIELDS.map((f) => [f, details[f] ?? plain[f] ?? null])) as Details
 }
 
 export type Topic = 'tool' | 'check' | 'setting' | 'shift' | 'containment' | 'other'

@@ -49,6 +49,12 @@ export default function Details({ d, refresh, to, onDelete }: StepProps & { onDe
   return (
     <form onSubmit={save}>
       {nothing && <p className="mb-6">Setu found no details in this notice. Fill in what you know.</p>}
+      {first && d.c.source_text && !d.c.defect && (
+        <section aria-label="Customer’s message" className="mb-6 rounded-lg border bg-card">
+          <h2 className="border-b px-4 py-2.5 text-sm font-medium">Customer’s message</h2>
+          <p tabIndex={0} className="max-h-48 overflow-y-auto px-4 py-3 break-words whitespace-pre-wrap">{d.c.source_text}</p>
+        </section>
+      )}
       <fieldset disabled={locked} className="grid gap-x-6 gap-y-5 sm:grid-cols-6">
         {FIELDS.map(([k, label]) => {
           const warn = first && unclear.includes(k)

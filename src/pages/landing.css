@@ -11,6 +11,15 @@ section[id] { scroll-margin-top: 4rem; }
 .hero > div:last-child { position: relative; }
 .scene { position: absolute; inset: 0 0 0 auto; height: 100%; aspect-ratio: 978 / 842; }
 .scene img { width: 100%; height: 100%; object-fit: cover; mask-image: linear-gradient(90deg, transparent, #000 38%); }
+/* Dark words need a plain page behind them, so in the light theme the picture starts where they end. */
+@media (min-width: 64rem) {
+  .light .hero::before {
+    --words: calc(max(0px, 50vw - 36rem) + 34rem);
+    content: ''; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(90deg, var(--background) var(--words), transparent calc(var(--words) + 14rem));
+  }
+  .light .hero > div:last-child { z-index: 1; }
+}
 
 .flow {
   display: grid;
