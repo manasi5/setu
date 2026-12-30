@@ -12,7 +12,7 @@ export default function Welcome() {
   const go = useNavigate()
   const { busy, go: run } = useAction()
   const [typed, setName] = useState<string>()
-  const name = typed ?? session?.user.user_metadata?.full_name ?? '' // Google and Apple may already know it
+  const name = typed ?? session?.user.user_metadata?.full_name ?? '' // Google may already know it
   const [workshop, setWorkshop] = useState('')
   if (ready && !session) return <Navigate to="/login" replace />
 

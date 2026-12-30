@@ -99,16 +99,13 @@ export async function startStack({ port = 54321, dataDir = path.join(root, '.loc
   const authFail = (code, msg, status = 400) => [status, { code: status, error_code: code, msg }]
 
   async function auth(p, q, req, body, res) {
-    if (p === '/settings') return [200, { external: { google: oauth, apple: oauth, email: true } }]
+    if (p === '/settings') return [200, { external: { google: oauth, email: true } }]
     // Tests only: stands in for the trip to Google, and comes back signed in the way Supabase does.
     if (p === '/authorize' && oauth) {
       const to = new URL(q.get('redirect_to'))
-      if (q.get('provider') === 'apple') to.hash = 'error=access_denied&error_description=cancelled'
-      else {
-        await sql.query('insert into auth.users (id,email) values ($1,$2) on conflict do nothing', [randomUUID(), 'google@test.local'])
-        const s = await session((await sql.query(`select * from auth.users where email='google@test.local'`)).rows[0])
-        to.hash = new URLSearchParams({ access_token: s.access_token, refresh_token: s.refresh_token, expires_in: '3600', expires_at: String(s.expires_at), token_type: 'bearer' }).toString()
-      }
+      await sql.query('insert into auth.users (id,email) values ($1,$2) on conflict do nothing', [randomUUID(), 'google@test.local'])
+      const s = await session((await sql.query(`select * from auth.users where email='google@test.local'`)).rows[0])
+      to.hash = new URLSearchParams({ access_token: s.access_token, refresh_token: s.refresh_token, expires_in: '3600', expires_at: String(s.expires_at), token_type: 'bearer' }).toString()
       res.writeHead(302, { location: to.href }); res.end()
       return
     }

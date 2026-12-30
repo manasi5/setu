@@ -3,7 +3,7 @@
 ## Sitemap
 
     /                      Landing: how it works, features, benefits, prices
-    /signup /login         Google, Apple or email
+    /signup /login         Google or email
     /forgot /reset
     /welcome               Workshop name, then sample or own rejection
     /app                   Command Centre (first screen: what needs you, by customer, and the week ahead)

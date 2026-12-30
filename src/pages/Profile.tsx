@@ -9,7 +9,7 @@ import { useAction, useAuth, useOrg } from '@/lib/hooks'
 import { db, must } from '@/lib/supabase'
 import type { Profile as Person } from '@/lib/types'
 
-const METHODS: Record<string, string> = { email: 'Email and password', google: 'Google', apple: 'Apple' }
+const METHODS: Record<string, string> = { email: 'Email and password', google: 'Google' }
 
 export default function Profile() {
   const { session, profile, reload } = useAuth()

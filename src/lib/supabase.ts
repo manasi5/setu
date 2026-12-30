@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const configured = !!url && !!key
-// Google and Apple return here with an error in the address when a sign-in fails. Read it before the client clears it.
+// Google returns here with an error in the address when a sign-in fails. Read it before the client clears it.
 const back = new URLSearchParams(location.hash.slice(1) || location.search)
 export const oauthError = back.get('error') === 'access_denied' ? 'Sign-in was cancelled.'
   : back.get('error') ? 'That sign-in did not finish. Try again, or use your email.' : ''
@@ -29,13 +29,12 @@ async function send<T>(name: string, body: BodyInit, headers: Record<string, str
   return json
 }
 
-export type Provider = 'google' | 'apple'
-/** Leaves for Google or Apple. Checks first that it is switched on in Supabase, which otherwise shows a page of code. */
+export type Provider = 'google'
+/** Leaves for Google. Checks first that it is switched on in Supabase, which otherwise shows a page of code. */
 export async function signInWith(provider: Provider) {
-  const name = provider === 'google' ? 'Google' : 'Apple'
   const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } }).catch(() => null)
   if (!res?.ok) throw new Error('No internet connection. Check it and try again.')
-  if (!(await res.json()).external?.[provider]) throw new Error(`${name} sign-in is not switched on yet. Use your email for now.`)
+  if (!(await res.json()).external?.[provider]) throw new Error('Google sign-in is not switched on yet. Use your email for now.')
   const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/login` } })
   if (error) throw new Error(error.message)
 }

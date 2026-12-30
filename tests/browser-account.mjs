@@ -51,7 +51,8 @@ try {
 
   await p.goto(`${base}/login`)
   await shot(p, 'a-login')
-  await p.getByRole('button', { name: 'Continue with Apple' }).click()
+  assert.equal(await p.getByRole('button', { name: /^Continue with/ }).count(), 1, 'Google is the only other way in')
+  await p.goto(`${base}/signup#error=access_denied`) // how a cancelled Google sign-in comes back
   await p.getByRole('alert').getByText('Sign-in was cancelled.').waitFor()
   await p.goto(`${base}/signup`)
   await shot(p, 'a-signup')
@@ -82,7 +83,7 @@ try {
   await p.getByRole('link', { name: 'Sign in' }).click()
   await p.getByRole('button', { name: 'Continue with Google' }).click()
   await p.getByRole('heading', { name: 'Command Centre' }).waitFor()
-  step('Google: sign up, sign out, and straight back to the workshop; Apple cancelled')
+  step('Google: sign up, sign out, and straight back to the workshop; a cancelled sign-in')
 
   const q = await open(1280, 860)
   await q.goto(`${base}/signup`)

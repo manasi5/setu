@@ -35,7 +35,7 @@ To use AI locally, copy `.env.functions.example` to `.env.functions` and add a k
 
 3. In Supabase, Authentication: set the Site URL to your web address and add `/reset`, `/welcome` and `/login` as redirect URLs. Password reset needs your own SMTP.
 
-   **Google and Apple sign-in** are off until you switch them on under Authentication > Sign In / Providers. Google needs a free OAuth client from Google Cloud. Apple needs a paid Apple Developer account. Both use `https://YOUR_REF.supabase.co/auth/v1/callback` as the return address. Turn "Confirm email" back on first: without it, someone can sign up with another person's email and share the account when that person later uses Google.
+   **Google sign-in** is off until you switch it on under Authentication > Sign In / Providers. Google needs a free OAuth client from Google Cloud. It uses `https://YOUR_REF.supabase.co/auth/v1/callback` as the return address. Turn "Confirm email" back on first: without it, someone can sign up with another person's email and share the account when that person later uses Google.
 
 4. Deploy the website with the values from `.env.example` (`VITE_SUPABASE_ANON_KEY` takes the publishable key, `sb_publishable_...`):
 
